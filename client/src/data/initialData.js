@@ -415,7 +415,7 @@ export const INITIAL_BOARDS = [
 ];
 
 export const INITIAL_AI_INSIGHTS = {
-  engineVersion: "TaskFlow Neural Engine v4.2",
+  engineVersion: "Worklio Neural Engine v4.2",
   lastUpdated: "3m ago",
   confidence: "96.8%",
   synthesis: `The engineering cluster has sustained an accelerated deployment pace throughout the last 72 hours, absorbing 48 story points with minimal code rework. However, critical architectural friction has emerged around AWS IAM role boundary enforcement (CORE-445), which presents a potential bottleneck for the database migration pipeline scheduled for Sprint Day 10.`,

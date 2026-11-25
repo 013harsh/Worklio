@@ -96,10 +96,11 @@ function App() {
             <div>
               <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#2d3449]">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#6366f1] to-[#8b5cf6] flex items-center justify-center text-white">
-                    <Icon name="rocket_launch" size={16} />
-                  </div>
-                  <span className="font-bold text-sm text-white">TaskFlow</span>
+                  <img
+                    src="/worklio-logo-darkmode.png"
+                    alt="Worklio"
+                    className="h-7 w-auto object-contain max-w-[140px]"
+                  />
                 </div>
                 <button
                   onClick={() => dispatch(toggleMobileMenu())}

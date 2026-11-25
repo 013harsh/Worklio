@@ -61,7 +61,7 @@ export function AiDrawer() {
             </div>
             <div>
               <h2 className="text-sm font-bold text-white font-sans">
-                TaskFlow Neural Copilot
+                Worklio Neural Copilot
               </h2>
               <p className="text-[10px] text-[#10b981] font-mono">
                 Telemetry active • 96.8% confidence

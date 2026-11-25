@@ -29,17 +29,19 @@ export function Sidebar() {
       {/* Brand Header */}
       <div className="flex items-center justify-between h-14 px-3.5 border-b border-[#2d3449]">
         <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#6366f1] to-[#8b5cf6] flex items-center justify-center text-white shadow-sm flex-shrink-0">
-            <Icon name="rocket_launch" size={18} />
-          </div>
-          {!isSidebarCollapsed && (
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-sm text-white tracking-tight truncate font-sans">
-                TaskFlow
-              </span>
-              <span className="text-[10px] text-[#908fa0] truncate">
-                Acme Core Platform
-              </span>
+          {isSidebarCollapsed ? (
+            <img
+              src="/worklio-icon.png"
+              alt="Worklio"
+              className="w-8 h-8 object-contain"
+            />
+          ) : (
+            <div className="flex items-center py-1">
+              <img
+                src="/worklio-logo-darkmode.png"
+                alt="Worklio"
+                className="h-7 w-auto object-contain max-w-[145px]"
+              />
             </div>
           )}
         </div>
