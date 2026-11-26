@@ -1,8 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { INITIAL_CARDS, INITIAL_COLUMNS, INITIAL_SPRINT, INITIAL_BOARDS } from "../../data/initialData";
+import {
+  INITIAL_CARDS,
+  INITIAL_COLUMNS,
+  INITIAL_SPRINT,
+} from "../../data/initialData";
 
 const initialState = {
-  boards: INITIAL_BOARDS,
+  boards: [],
   activeBoardId: "b-1",
   sprint: INITIAL_SPRINT,
   columns: INITIAL_COLUMNS,
@@ -32,12 +36,19 @@ export const boardSlice = createSlice({
 
       // Reorder cards in state
       const otherCards = state.cards.filter((c) => c.id !== cardId);
-      const targetColumnCards = otherCards.filter((c) => c.columnId === targetColumnId);
+      const targetColumnCards = otherCards.filter(
+        (c) => c.columnId === targetColumnId,
+      );
 
-      const insertIndex = Math.min(newIndex ?? targetColumnCards.length, targetColumnCards.length);
+      const insertIndex = Math.min(
+        newIndex ?? targetColumnCards.length,
+        targetColumnCards.length,
+      );
       targetColumnCards.splice(insertIndex, 0, card);
 
-      const nonColumnCards = otherCards.filter((c) => c.columnId !== targetColumnId);
+      const nonColumnCards = otherCards.filter(
+        (c) => c.columnId !== targetColumnId,
+      );
       state.cards = [...nonColumnCards, ...targetColumnCards];
     },
     updateCard: (state, action) => {

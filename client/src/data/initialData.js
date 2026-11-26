@@ -4,7 +4,8 @@ export const INITIAL_USERS = [
     name: "Alex Rivera",
     email: "alex@acme.dev",
     role: "Staff Engineer / Lead",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces",
+    avatar:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces",
     initials: "AR",
     color: "#6366f1",
     status: "active",
@@ -16,7 +17,8 @@ export const INITIAL_USERS = [
     name: "Sarah Chen",
     email: "sarah.c@acme.dev",
     role: "Database & Infra Lead",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=faces",
+    avatar:
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=faces",
     initials: "SC",
     color: "#10b981",
     status: "active",
@@ -28,7 +30,8 @@ export const INITIAL_USERS = [
     name: "Elena Rostova",
     email: "elena.r@acme.dev",
     role: "Distributed Systems Eng",
-    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=faces",
+    avatar:
+      "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=faces",
     initials: "ER",
     color: "#8b5cf6",
     status: "active",
@@ -40,7 +43,8 @@ export const INITIAL_USERS = [
     name: "Marcus Vance",
     email: "marcus.v@acme.dev",
     role: "Security Architect",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces",
+    avatar:
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces",
     initials: "MV",
     color: "#f59e0b",
     status: "active",
@@ -52,7 +56,8 @@ export const INITIAL_USERS = [
     name: "Liam Keller",
     email: "liam.k@acme.dev",
     role: "Frontend Architect",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces",
+    avatar:
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces",
     initials: "LK",
     color: "#0ea5e9",
     status: "active",
@@ -64,7 +69,8 @@ export const INITIAL_USERS = [
     name: "David Miller",
     email: "david.m@acme.dev",
     role: "Staff Product Designer",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces",
+    avatar:
+      "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces",
     initials: "DM",
     color: "#ec4899",
     status: "active",
@@ -74,11 +80,21 @@ export const INITIAL_USERS = [
 ];
 
 export const INITIAL_COLUMNS = [
-  { id: "col-backlog", title: "Product Backlog", wipLimit: 15, color: "#908fa0" },
+  {
+    id: "col-backlog",
+    title: "Product Backlog",
+    wipLimit: 15,
+    color: "#908fa0",
+  },
   { id: "col-todo", title: "Sprint Ready", wipLimit: 8, color: "#0ea5e9" },
   { id: "col-progress", title: "In Progress", wipLimit: 4, color: "#6366f1" },
   { id: "col-review", title: "Code Review", wipLimit: 5, color: "#f59e0b" },
-  { id: "col-done", title: "Verified & Done", wipLimit: null, color: "#10b981" },
+  {
+    id: "col-done",
+    title: "Verified & Done",
+    wipLimit: null,
+    color: "#10b981",
+  },
 ];
 
 export const INITIAL_CARDS = [
@@ -101,15 +117,47 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
 * Re-index partition tables on transaction logs.
 * Implement Zero-Downtime blue/green schema migration script with continuous replication sanity checks.`,
     checklist: [
-      { id: "ck-1", text: "Validate replication lag on staging replica cluster", completed: true },
-      { id: "ck-2", text: "Configure PgBouncer pool modes (transaction level)", completed: true },
-      { id: "ck-3", text: "Run dry-run migration script on test dataset (200GB)", completed: true },
-      { id: "ck-4", text: "Bench P99 query latency under 10,000 req/sec load", completed: false },
-      { id: "ck-5", text: "Sign-off SecOps clearance and TLS 1.3 cert rotation", completed: false },
+      {
+        id: "ck-1",
+        text: "Validate replication lag on staging replica cluster",
+        completed: true,
+      },
+      {
+        id: "ck-2",
+        text: "Configure PgBouncer pool modes (transaction level)",
+        completed: true,
+      },
+      {
+        id: "ck-3",
+        text: "Run dry-run migration script on test dataset (200GB)",
+        completed: true,
+      },
+      {
+        id: "ck-4",
+        text: "Bench P99 query latency under 10,000 req/sec load",
+        completed: false,
+      },
+      {
+        id: "ck-5",
+        text: "Sign-off SecOps clearance and TLS 1.3 cert rotation",
+        completed: false,
+      },
     ],
     attachments: [
-      { id: "att-1", name: "pg16_migration_runbook_v2.pdf", size: "2.4 MB", type: "pdf", date: "Oct 12" },
-      { id: "att-2", name: "connection_pool_benchmark.png", size: "840 KB", type: "image", date: "Oct 13" },
+      {
+        id: "att-1",
+        name: "pg16_migration_runbook_v2.pdf",
+        size: "2.4 MB",
+        type: "pdf",
+        date: "Oct 12",
+      },
+      {
+        id: "att-2",
+        name: "connection_pool_benchmark.png",
+        size: "840 KB",
+        type: "image",
+        date: "Oct 13",
+      },
     ],
     comments: [
       {
@@ -139,10 +187,15 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 22",
     guild: "SecOps Guild",
     epic: "Enterprise Security",
-    description: "Implement SP-initiated SAML flow with automated JIT user provisioning and assertion verification.",
+    description:
+      "Implement SP-initiated SAML flow with automated JIT user provisioning and assertion verification.",
     checklist: [
       { id: "ck-21", text: "Verify metadata XML parsing", completed: true },
-      { id: "ck-22", text: "Setup certificate auto-renewal hooks", completed: false },
+      {
+        id: "ck-22",
+        text: "Setup certificate auto-renewal hooks",
+        completed: false,
+      },
     ],
     attachments: [],
     comments: [],
@@ -160,10 +213,19 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 18",
     guild: "Core Platform Squad",
     epic: "Sync Architecture",
-    description: "Memory-mapped buffer synchronization layer for sub-millisecond local-first replica updates.",
+    description:
+      "Memory-mapped buffer synchronization layer for sub-millisecond local-first replica updates.",
     checklist: [
-      { id: "ck-31", text: "Write shared memory ring-buffer allocator", completed: true },
-      { id: "ck-32", text: "Eliminate JSON serialization overhead", completed: true },
+      {
+        id: "ck-31",
+        text: "Write shared memory ring-buffer allocator",
+        completed: true,
+      },
+      {
+        id: "ck-32",
+        text: "Eliminate JSON serialization overhead",
+        completed: true,
+      },
     ],
     attachments: [],
     comments: [],
@@ -181,9 +243,14 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 19",
     guild: "Data Platform Guild",
     epic: "Sync Architecture",
-    description: "Debezium CDC streaming connectors publishing table mutations into Kafka event topic.",
+    description:
+      "Debezium CDC streaming connectors publishing table mutations into Kafka event topic.",
     checklist: [
-      { id: "ck-41", text: "Stress test consumer lag with 50k events/sec", completed: true },
+      {
+        id: "ck-41",
+        text: "Stress test consumer lag with 50k events/sec",
+        completed: true,
+      },
     ],
     attachments: [],
     comments: [],
@@ -201,10 +268,15 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 20",
     guild: "Client Experience",
     epic: "Sync Architecture",
-    description: "Rollback management and conflict resolution for multi-tab simultaneous updates.",
+    description:
+      "Rollback management and conflict resolution for multi-tab simultaneous updates.",
     checklist: [
       { id: "ck-51", text: "Vector clock implementation", completed: true },
-      { id: "ck-52", text: "CRDT resolution for array insertion", completed: false },
+      {
+        id: "ck-52",
+        text: "CRDT resolution for array insertion",
+        completed: false,
+      },
     ],
     attachments: [],
     comments: [],
@@ -224,9 +296,14 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     epic: "Enterprise Security",
     isBlocked: true,
     blockerReason: "Awaiting SecOps clearance from Cloud Team (Stalled 18h)",
-    description: "Segregate encryption keys across prod and staging VPC boundaries with strict IAM permission policies.",
+    description:
+      "Segregate encryption keys across prod and staging VPC boundaries with strict IAM permission policies.",
     checklist: [
-      { id: "ck-61", text: "Draft CloudFormation role policy", completed: true },
+      {
+        id: "ck-61",
+        text: "Draft CloudFormation role policy",
+        completed: true,
+      },
       { id: "ck-62", text: "Obtain SecOps sign-off", completed: false },
     ],
     attachments: [],
@@ -252,7 +329,8 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 24",
     guild: "Core Platform Squad",
     epic: "Infrastructure Modernization",
-    description: "Sliding window rate-limiter running on Redis sorted sets with proactive eviction alerts.",
+    description:
+      "Sliding window rate-limiter running on Redis sorted sets with proactive eviction alerts.",
     checklist: [],
     attachments: [],
     comments: [],
@@ -270,7 +348,8 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 28",
     guild: "SecOps Guild",
     epic: "Enterprise Security",
-    description: "Remove deprecated HS256 tokens and enforce asymmetric key verification.",
+    description:
+      "Remove deprecated HS256 tokens and enforce asymmetric key verification.",
     checklist: [],
     attachments: [],
     comments: [],
@@ -288,7 +367,8 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 21",
     guild: "Core Platform Squad",
     epic: "Performance",
-    description: "Optimize flow control windows for high-throughput node-to-node telemetry exchange.",
+    description:
+      "Optimize flow control windows for high-throughput node-to-node telemetry exchange.",
     checklist: [],
     attachments: [],
     comments: [],
@@ -306,8 +386,15 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 10",
     guild: "Design Guild",
     epic: "Design System 3.0",
-    description: "Harmonize Slate and Indigo micro-surface tokens across modals and floating menus.",
-    checklist: [{ id: "ck-101", text: "Figma tokens exported and tested", completed: true }],
+    description:
+      "Harmonize Slate and Indigo micro-surface tokens across modals and floating menus.",
+    checklist: [
+      {
+        id: "ck-101",
+        text: "Figma tokens exported and tested",
+        completed: true,
+      },
+    ],
     attachments: [],
     comments: [],
     orderIndex: "a9",
@@ -324,8 +411,15 @@ Target upgrade involves shifting core multi-tenant schemas from Postgres 14 to v
     dueWindow: "Oct 11",
     guild: "Data Platform Guild",
     epic: "Sprint Telemetry",
-    description: "Daily midnight Cron calculating stage latency, CFD area distribution, and velocity variance.",
-    checklist: [{ id: "ck-111", text: "Postgres aggregation query indexed", completed: true }],
+    description:
+      "Daily midnight Cron calculating stage latency, CFD area distribution, and velocity variance.",
+    checklist: [
+      {
+        id: "ck-111",
+        text: "Postgres aggregation query indexed",
+        completed: true,
+      },
+    ],
     attachments: [],
     comments: [],
     orderIndex: "b0",
@@ -349,70 +443,32 @@ export const INITIAL_SPRINT = {
   completedPoints: 64,
   remainingPoints: 28,
   criticalPath: [
-    { key: "CORE-384", title: "Zero-copy state sync engine", slack: "0h", status: "In Progress" },
-    { key: "CORE-391", title: "Low-latency DB message bus", slack: "0h", status: "Code Review" },
-    { key: "CORE-401", title: "Client transaction coordinator", slack: "0h", status: "Code Review" },
-    { key: "DEPLOY", title: "Staging cluster rollout & verify", slack: "+1.5d buffer", status: "Planned" },
+    {
+      key: "CORE-384",
+      title: "Zero-copy state sync engine",
+      slack: "0h",
+      status: "In Progress",
+    },
+    {
+      key: "CORE-391",
+      title: "Low-latency DB message bus",
+      slack: "0h",
+      status: "Code Review",
+    },
+    {
+      key: "CORE-401",
+      title: "Client transaction coordinator",
+      slack: "0h",
+      status: "Code Review",
+    },
+    {
+      key: "DEPLOY",
+      title: "Staging cluster rollout & verify",
+      slack: "+1.5d buffer",
+      status: "Planned",
+    },
   ],
 };
-
-export const INITIAL_BOARDS = [
-  {
-    id: "b-1",
-    key: "PLAT-24",
-    title: "Sprint 24: Core Engine",
-    description: "Zero-copy state synchronization engine and low-latency database bus.",
-    velocity: "High Velocity",
-    badge: "Rust Backend",
-    cardsCount: 42,
-    isStarred: true,
-    sprintProgress: 74,
-  },
-  {
-    id: "b-2",
-    key: "MOB-V3",
-    title: "Mobile App v3.2",
-    description: "Offline-first local replica, iOS widgets and real-time push sync.",
-    velocity: "On Track",
-    badge: "React Native",
-    cardsCount: 28,
-    isStarred: true,
-    sprintProgress: 58,
-  },
-  {
-    id: "b-3",
-    key: "MKT-Q4",
-    title: "Growth Marketing Campaign",
-    description: "Enterprise self-serve funnel, landing page split testing & telemetry.",
-    velocity: "Active",
-    badge: "Growth Guild",
-    cardsCount: 19,
-    isStarred: true,
-    sprintProgress: 82,
-  },
-  {
-    id: "b-4",
-    key: "INFRA-25",
-    title: "Infrastructure 2025",
-    description: "Multi-region Kubernetes federation and Global CDN edge workers.",
-    velocity: "Planning",
-    badge: "Cloud Ops",
-    cardsCount: 35,
-    isStarred: true,
-    sprintProgress: 35,
-  },
-  {
-    id: "b-5",
-    key: "GQL-FED",
-    title: "GraphQL Schema Federation",
-    description: "Unified graph router replacing legacy REST proxy endpoints.",
-    velocity: "High Velocity",
-    badge: "API Guild",
-    cardsCount: 23,
-    isStarred: false,
-    sprintProgress: 90,
-  },
-];
 
 export const INITIAL_AI_INSIGHTS = {
   engineVersion: "Worklio Neural Engine v4.2",
@@ -425,9 +481,11 @@ export const INITIAL_AI_INSIGHTS = {
       severity: "CRITICAL",
       title: "AWS IAM Key Isolation Stall",
       relatedKey: "CORE-445",
-      impact: "Blocks PostgreSQL v16 replication credentials and staging deployment",
+      impact:
+        "Blocks PostgreSQL v16 replication credentials and staging deployment",
       stalledHours: 18,
-      suggestedAction: "Request expedited SecOps clearance or leverage temporary sandbox KMS credentials.",
+      suggestedAction:
+        "Request expedited SecOps clearance or leverage temporary sandbox KMS credentials.",
     },
     {
       id: "blk-2",
@@ -436,7 +494,8 @@ export const INITIAL_AI_INSIGHTS = {
       relatedKey: "CORE-401",
       impact: "2 senior engineers reviewing 3 overlapping PRs simultaneously",
       stalledHours: 6,
-      suggestedAction: "Reassign CORE-391 review to Alex R. to alleviate Liam K.'s review queue.",
+      suggestedAction:
+        "Reassign CORE-391 review to Alex R. to alleviate Liam K.'s review queue.",
     },
   ],
   capacityMetrics: [
