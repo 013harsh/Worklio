@@ -1,12 +1,20 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 
-async function connectDB(res, req) {
+async function connectDB() {
+  const mongoUri = process.env.MONGO_URL;
+
+  if (!mongoUri) {
+    console.error(
+      "MongoDB Error: MONGO_URL is not defined in environment variables.",
+    );
+  }
+
   try {
-    await mongoose.connect(process.env.MONGO_URL);
-    console.log("mongoDB is successfully connected");
+    await mongoose.connect(mongoUri);
+    console.log("MongoDB connected");
   } catch (error) {
-    console.log("db is not connected", error.message);
+    console.error("MongoDB connection error:", error.message);
   }
 }
 

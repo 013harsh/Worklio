@@ -1,12 +1,19 @@
 require("dotenv").config();
-const { Server } = require("http");
 const app = require("./src/app");
+
 const connectDB = require("./src/db/db");
+const postgresDB = require("./src/db/postgresdb");
 
 const httpserver = require("http").createServer(app);
 
-connectDB();
+const PORT = process.env.PORT;
 
-httpserver.listen("3001", () => {
-  console.log("server connected");
-});
+async function startServer() {
+  await Promise.all([connectDB(), postgresDB()]);
+
+  httpserver.listen(PORT, () => {
+    console.log("Server is running on port");
+  });
+}
+
+startServer();
