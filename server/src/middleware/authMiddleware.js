@@ -21,10 +21,13 @@ const authenticateUser = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "default_jwt_secret_key_worklio",
-    );
+    if (!process.env.JWT_SECRET) {
+      return next(
+        new Error("JWT_SECRET is not defined in environment variables"),
+      );
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id).select("-password");
 
     if (!user) {

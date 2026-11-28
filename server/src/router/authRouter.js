@@ -7,9 +7,9 @@ const {
 } = require("../middleware/validateMiddleware");
 const { authenticateUser } = require("../middleware/authMiddleware");
 
-router.post("/signup", validateSignup, authController.signup);
-router.post("/login", validateLogin, authController.login);
-router.post("/logout", authController.logout);
-router.get("/me", authenticateUser, authController.getMe);
+router.post("/signup", validateSignup, authController.registerUser);
+router.post("/login", validateLogin, authController.loginUser);
+router.post("/logout", authController.loginUser);
+router.get("/me", authenticateUser, authController.userdetails);
 
 module.exports = router;

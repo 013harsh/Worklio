@@ -6,15 +6,17 @@ const pool = new Pool({
   host: process.env.DB_HOST,
   database: process.env.DB_NAME,
   password: process.env.DB_PASSWORD,
-  port: process.env.DB_PORT,
+  port: Number(process.env.DB_PORT) || 5432,
 });
 
-async function postgresdb() {
+async function connectPostgres() {
   try {
     await pool.query("SELECT NOW()");
-    console.log("PostgreSQL connected successfully!");
+    console.log("PostgreSQL connected");
   } catch (error) {
-    console.error(error);
+    console.log(error.message);
   }
 }
-module.exports = postgresdb;
+
+module.exports = connectPostgres;
+module.exports.pool = pool;
