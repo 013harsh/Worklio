@@ -1,31 +1,43 @@
 const { pool } = require("../../db/postgresdb");
 
-/**
- * Syncs a MongoDB user document to the PostgreSQL users table.
- * Called from the Mongoose post("save") hook in userModel.js.
- * Non-fatal — logs errors but never throws.
- */
+const PUBLIC_USER_COLUMNS = "id, name, email, role, status, created_at";
+
 async function syncUserToPostgres(doc) {
-  try {
-    await pool.query(
-      `INSERT INTO users (name, email, password, role, status)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (email) DO UPDATE
-         SET name   = EXCLUDED.name,
-             role   = EXCLUDED.role,
-             status = EXCLUDED.status`,
-      [
-        doc.name,
-        doc.email, // already lowercase + trimmed by Mongoose
-        doc.password, // already hashed
-        doc.role,
-        doc.status,
-      ],
-    );
-    console.log("[pgUserSync] Synced user to PostgreSQL:", doc.email);
-  } catch (err) {
-    console.error("[pgUserSync] Non-fatal sync error:", err.message);
+  const { rows } = await pool.query(
+    `INSERT INTO users (name, email, password)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (email) DO UPDATE
+       SET name = EXCLUDED.name
+     RETURNING ${PUBLIC_USER_COLUMNS}`,
+    [doc.name, doc.email, doc.password],
+  );
+  console.log("[pgUserSync] Synced user to PostgreSQL:", doc.email);
+  return rows[0];
+}
+
+async function findUserByEmail(email, { includePassword = false } = {}) {
+  const columns = includePassword
+    ? `${PUBLIC_USER_COLUMNS}, password`
+    : PUBLIC_USER_COLUMNS;
+  const { rows } = await pool.query(
+    `SELECT ${columns} FROM users WHERE LOWER(email) = $1 LIMIT 1`,
+    [email.trim().toLowerCase()],
+  );
+  return rows[0] || null;
+}
+
+async function findUserById(id) {
+  const numericId = Number(id);
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return null;
   }
+  const { rows } = await pool.query(
+    `SELECT ${PUBLIC_USER_COLUMNS} FROM users WHERE id = $1 LIMIT 1`,
+    [numericId],
+  );
+  return rows[0] || null;
 }
 
 module.exports = syncUserToPostgres;
+module.exports.findUserByEmail = findUserByEmail;
+module.exports.findUserById = findUserById;

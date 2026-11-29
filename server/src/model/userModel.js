@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const syncUserToPostgres = require("../model/postgres/pgUserSync");
 
 const userSchema = new mongoose.Schema(
   {
@@ -56,10 +55,6 @@ const userSchema = new mongoose.Schema(
     },
   },
 );
-
-userSchema.post("save", function (doc) {
-  syncUserToPostgres(doc);
-});
 
 const User = mongoose.model("User", userSchema);
 module.exports = User;

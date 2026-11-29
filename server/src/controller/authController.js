@@ -1,29 +1,10 @@
-const UserModel = require("../model/userModel");
-const { pool } = require("../db/postgresdb");
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
-
-// Generate JWT Token
-const generateAuthToken = (user) => {
-  return jwt.sign(
-    {
-      id: user._id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" },
-  );
-};
-
-// Cookie Options
-const getCookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
+const utils = require("../utils/authutils");
+const dbutils = require("../utils/dbutils");
+const {
+  findUserByEmail,
+  findUserById,
+} = require("../model/postgres/pgUserSync");
 
 // REGISTER USER
 async function registerUser(req, res) {
@@ -40,30 +21,15 @@ async function registerUser(req, res) {
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET not defined");
     }
+    const doc = { name, email, password };
 
-    const existingUser = await UserModel.findOne({ email });
+    const user = await dbutils.TOsavePostgre(doc);
 
-    if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: "User already exists.",
-      });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    const user = await UserModel.create({
-      name,
-      email,
-      password: hashedPassword,
-    });
-
-    const token = generateAuthToken(user);
-
-    res.cookie("token", token, getCookieOptions());
+    const token = utils.generateAuthToken(user);
+    res.cookie("token", token, utils.getCookieOptions());
 
     const userResponse = {
-      _id: user._id,
+      id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
@@ -76,6 +42,13 @@ async function registerUser(req, res) {
       user: userResponse,
     });
   } catch (error) {
+    if (error.statusCode === 409) {
+      return res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     console.error("Register Error:", error);
 
     return res.status(500).json({
@@ -101,7 +74,7 @@ async function loginUser(req, res) {
       throw new Error("JWT_SECRET not defined");
     }
 
-    const user = await UserModel.findOne({ email });
+    const user = await findUserByEmail(email, { includePassword: true });
 
     if (!user) {
       return res.status(401).json({
@@ -109,7 +82,6 @@ async function loginUser(req, res) {
         message: "Invalid email or password.",
       });
     }
-
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
@@ -126,12 +98,12 @@ async function loginUser(req, res) {
       });
     }
 
-    const token = generateAuthToken(user);
+    const token = utils.generateAuthToken(user);
 
-    res.cookie("token", token, getCookieOptions());
+    res.cookie("token", token, utils.getCookieOptions());
 
     const userResponse = {
-      _id: user._id,
+      id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
@@ -156,7 +128,7 @@ async function loginUser(req, res) {
 // GET USER DETAILS
 async function userdetails(req, res) {
   try {
-    const user = await UserModel.findById(req.user.id).select("-password");
+    const user = await findUserById(req.user.id);
 
     if (!user) {
       return res.status(404).json({
@@ -182,7 +154,7 @@ async function userdetails(req, res) {
 // LOGOUT USER
 async function logout(req, res) {
   try {
-    const { maxAge, ...cookieOptions } = getCookieOptions();
+    const { maxAge, ...cookieOptions } = utils.getCookieOptions();
 
     res.clearCookie("token", cookieOptions);
 
