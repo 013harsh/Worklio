@@ -8,25 +8,51 @@ import Icon from "../../components/common/Icon";
 
 export function WorkspaceDashboard() {
   const dispatch = useAppDispatch();
-  const { boards, sprint } = useAppSelector((state) => state.board);
+  const { boards, workspaces, activeWorkspaceId, columns, cards } =
+    useAppSelector((state) => state.board);
+  const { user: authUser } = useAppSelector((state) => state.auth);
+  const { members } = useAppSelector((state) => state.rbac);
+
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  const workspaceName = activeWorkspace?.name || "Workspace";
+  const firstName = (authUser?.name || "there").split(" ")[0];
+  const doneColumnIds = columns
+    .filter((c) => /done|complete/i.test(c.title))
+    .map((c) => c.id);
+  const completedCount = cards.filter((c) =>
+    doneColumnIds.includes(c.columnId),
+  ).length;
+  const activeMembersCount =
+    1 + members.filter((m) => m.status === "accepted").length;
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-8">
-      {/* Welcome Banner (Screen 4) */}
+      {/* Welcome Banner */}
       <div className="relative rounded-2xl bg-gradient-to-r from-[#171f33] via-[#1e293b] to-[#131b2e] border border-[#2d3449] p-6 sm:p-8 shadow-card overflow-hidden">
         <div className="relative z-10 max-w-2xl space-y-2">
           <div className="flex items-center gap-2 text-xs font-mono text-[#c0c1ff]">
-            <span>Active Cycle</span>
+            <span>Active Workspace</span>
             <span>•</span>
-            <span>Acme Core Platform / Sprint 24</span>
+            <span>{workspaceName}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white font-sans tracking-tight">
-            Welcome back, Alex
+            Welcome back, {firstName}
           </h1>
           <p className="text-xs sm:text-sm text-[#dae2fd] leading-relaxed">
-            Your squads delivered{" "}
-            <span className="font-bold text-[#10b981]">18 merged PRs</span> and closed{" "}
-            <span className="font-bold text-[#c0c1ff]">34 work packages</span> this week. Sprint 24 remains tracking in green health status.
+            You have{" "}
+            <span className="font-bold text-[#10b981]">
+              {cards.length} {cards.length === 1 ? "card" : "cards"}
+            </span>{" "}
+            across{" "}
+            <span className="font-bold text-[#c0c1ff]">
+              {columns.length} {columns.length === 1 ? "list" : "lists"}
+            </span>{" "}
+            ({completedCount} completed) and{" "}
+            <span className="font-bold text-white">
+              {activeMembersCount}{" "}
+              {activeMembersCount === 1 ? "member" : "members"}
+            </span>{" "}
+            in this workspace.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-4">
@@ -36,7 +62,7 @@ export function WorkspaceDashboard() {
               icon="view_kanban"
               onClick={() => dispatch(setActiveView("kanban"))}
             >
-              Open Active Sprint
+              Open Active Board
             </Button>
             <Button
               variant="secondary"

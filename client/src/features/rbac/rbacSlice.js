@@ -1,39 +1,101 @@
-import { createSlice } from "@reduxjs/toolkit";
-import { INITIAL_USERS } from "../../data/initialData";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { workspaceApi } from "../../services/api";
+
+const formatMember = (m) => ({
+  id: m.is_owner ? `owner-${m.user_id}` : m.id,
+  user_id: m.user_id,
+  name: m.name,
+  email: m.email,
+  rbacRole: m.role,
+  status: m.status, // 'pending' | 'accepted' | 'declined'
+  is_owner: Boolean(m.is_owner),
+  initials: (m.name || m.email || "U").substring(0, 2).toUpperCase(),
+  color: "#6366f1",
+  squad: m.is_owner ? "Workspace Owner" : "Workspace Member",
+});
+
+export const fetchWorkspaceMembers = createAsyncThunk(
+  "rbac/fetchMembers",
+  async (workspaceId, { rejectWithValue }) => {
+    try {
+      const data = await workspaceApi.getMembers(workspaceId);
+      return (data.members || []).map(formatMember);
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const sendWorkspaceInvite = createAsyncThunk(
+  "rbac/sendInvite",
+  async ({ workspaceId, email, role }, { rejectWithValue }) => {
+    try {
+      const data = await workspaceApi.inviteMember(workspaceId, { email, role });
+      return formatMember(data.member);
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const updateWorkspaceMemberRole = createAsyncThunk(
+  "rbac/updateRole",
+  async ({ workspaceId, memberId, role }, { rejectWithValue }) => {
+    try {
+      await workspaceApi.updateMemberRole(workspaceId, memberId, role);
+      return { memberId, role };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const removeWorkspaceMember = createAsyncThunk(
+  "rbac/removeMember",
+  async ({ workspaceId, memberId }, { rejectWithValue }) => {
+    try {
+      await workspaceApi.removeMember(workspaceId, memberId);
+      return memberId;
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const fetchPendingInvitations = createAsyncThunk(
+  "rbac/fetchPendingInvitations",
+  async (_, { rejectWithValue }) => {
+    try {
+      const data = await workspaceApi.getPendingInvitations();
+      return data.invitations || [];
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const respondToWorkspaceInvite = createAsyncThunk(
+  "rbac/respondInvite",
+  async ({ inviteId, action }, { rejectWithValue }) => {
+    try {
+      const data = await workspaceApi.respondToInvitation(inviteId, action);
+      return { inviteId, action, invitation: data.invitation };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
 
 const initialState = {
-  members: INITIAL_USERS,
+  members: [],
+  pendingInvitations: [],
+  loading: false,
   totalSeats: 35,
-  usedSeats: 28,
-  ssoEnforced: true,
-  ssoProvider: "Okta SAML 2.0",
-  twoFactorForced: true,
-  auditLogs: [
-    {
-      id: "log-1",
-      actor: "Alex Rivera",
-      action: "Enforced MFA on Workspace",
-      target: "Policy: Strict 2FA",
-      timestamp: "2 hours ago",
-      ip: "192.168.1.104",
-    },
-    {
-      id: "log-2",
-      actor: "Sarah Chen",
-      action: "Created Database Replica Pool",
-      target: "DB: PgBouncer v16",
-      timestamp: "5 hours ago",
-      ip: "10.0.4.12",
-    },
-    {
-      id: "log-3",
-      actor: "Marcus Vance",
-      action: "Updated SAML Certificate",
-      target: "SSO: Okta IdP",
-      timestamp: "Yesterday",
-      ip: "172.16.0.8",
-    },
-  ],
+  usedSeats: 0,
+  ssoEnforced: false,
+  ssoProvider: "None",
+  twoFactorForced: false,
+  auditLogs: [],
 };
 
 export const rbacSlice = createSlice({
@@ -42,49 +104,66 @@ export const rbacSlice = createSlice({
   reducers: {
     inviteMember: (state, action) => {
       const { email, rbacRole, squad } = action.payload;
-      const newMember = {
+      state.members.push({
         id: `u-${Date.now()}`,
-        name: email.split("@")[0].replace(".", " ").toUpperCase(),
+        name: email.split("@")[0],
         email,
-        role: rbacRole,
-        avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&crop=faces`,
+        rbacRole,
         initials: email.substring(0, 2).toUpperCase(),
         color: "#6366f1",
-        status: "invited",
-        rbacRole,
-        squad: squad || "Core Platform Squad",
-      };
-      state.members.push(newMember);
-      state.usedSeats = Math.min(state.usedSeats + 1, state.totalSeats);
-      state.auditLogs.unshift({
-        id: `log-${Date.now()}`,
-        actor: "Alex Rivera",
-        action: `Invited ${email}`,
-        target: `Role: ${rbacRole}`,
-        timestamp: "Just now",
-        ip: "192.168.1.104",
+        status: "pending",
+        squad: squad || "Workspace Member",
       });
     },
     updateMemberRole: (state, action) => {
       const { memberId, newRole } = action.payload;
       const member = state.members.find((m) => m.id === memberId);
-      if (member) {
-        const oldRole = member.rbacRole;
-        member.rbacRole = newRole;
-        state.auditLogs.unshift({
-          id: `log-${Date.now()}`,
-          actor: "Alex Rivera",
-          action: `Changed ${member.name} role`,
-          target: `${oldRole} → ${newRole}`,
-          timestamp: "Just now",
-          ip: "192.168.1.104",
-        });
-      }
+      if (member) member.rbacRole = newRole;
     },
     removeMember: (state, action) => {
       state.members = state.members.filter((m) => m.id !== action.payload);
-      state.usedSeats = Math.max(state.usedSeats - 1, 0);
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchWorkspaceMembers.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(fetchWorkspaceMembers.fulfilled, (state, action) => {
+        state.loading = false;
+        state.members = action.payload;
+        state.usedSeats = action.payload.length;
+      })
+      .addCase(fetchWorkspaceMembers.rejected, (state) => {
+        state.loading = false;
+      })
+      .addCase(sendWorkspaceInvite.fulfilled, (state, action) => {
+        const idx = state.members.findIndex((m) => m.id === action.payload.id);
+        if (idx !== -1) {
+          state.members[idx] = action.payload;
+        } else {
+          state.members.unshift(action.payload);
+        }
+        state.usedSeats = state.members.length;
+      })
+      .addCase(updateWorkspaceMemberRole.fulfilled, (state, action) => {
+        const member = state.members.find(
+          (m) => m.id === action.payload.memberId,
+        );
+        if (member) member.rbacRole = action.payload.role;
+      })
+      .addCase(removeWorkspaceMember.fulfilled, (state, action) => {
+        state.members = state.members.filter((m) => m.id !== action.payload);
+        state.usedSeats = state.members.length;
+      })
+      .addCase(fetchPendingInvitations.fulfilled, (state, action) => {
+        state.pendingInvitations = action.payload;
+      })
+      .addCase(respondToWorkspaceInvite.fulfilled, (state, action) => {
+        state.pendingInvitations = state.pendingInvitations.filter(
+          (inv) => inv.id !== action.payload.inviteId,
+        );
+      });
   },
 });
 

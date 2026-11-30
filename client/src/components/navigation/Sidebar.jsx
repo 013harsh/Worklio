@@ -1,16 +1,33 @@
 import React from "react";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { setActiveView, toggleSidebar, toggleAiDrawer } from "../../features/ui/uiSlice";
+import {
+  setActiveView,
+  toggleSidebar,
+  toggleAiDrawer,
+} from "../../features/ui/uiSlice";
 import { toggleStarBoard } from "../../features/board/boardSlice";
 import Icon from "../common/Icon";
 import Avatar from "../common/Avatar";
-import { INITIAL_USERS } from "../../data/initialData";
 
 export function Sidebar() {
   const dispatch = useAppDispatch();
-  const { activeView, isSidebarCollapsed } = useAppSelector((state) => state.ui);
+  const { activeView, isSidebarCollapsed } = useAppSelector(
+    (state) => state.ui,
+  );
   const { boards } = useAppSelector((state) => state.board);
-  const currentUser = INITIAL_USERS[0]; // Alex Rivera
+  const { user: authUser } = useAppSelector((state) => state.auth);
+  const currentUser = authUser
+    ? {
+        ...authUser,
+        initials: (authUser.name || "U")
+          .split(" ")
+          .map((p) => p[0])
+          .join("")
+          .slice(0, 2)
+          .toUpperCase(),
+        color: "#6366f1",
+      }
+    : { name: "User", role: "member", initials: "U", color: "#6366f1" };
 
   const mainNavItems = [
     { id: "dashboard", label: "Workspace Boards", icon: "view_kanban" },
@@ -33,7 +50,7 @@ export function Sidebar() {
             <img
               src="/worklio-icon.png"
               alt="Worklio"
-              className="w-8 h-8 object-contain"
+              className="object-contain w-8 h-8"
             />
           ) : (
             <div className="flex items-center py-1">
@@ -50,12 +67,15 @@ export function Sidebar() {
           className="p-1 rounded-md text-[#908fa0] hover:text-white hover:bg-[#171f33] transition-colors"
           title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          <Icon name={isSidebarCollapsed ? "chevron_right" : "chevron_left"} size={18} />
+          <Icon
+            name={isSidebarCollapsed ? "chevron_right" : "chevron_left"}
+            size={18}
+          />
         </button>
       </div>
 
       {/* Main Navigation */}
-      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-6">
+      <div className="flex-1 px-2 py-3 space-y-6 overflow-y-auto">
         <div>
           {!isSidebarCollapsed && (
             <div className="px-2 mb-1.5 text-[10px] font-semibold tracking-wider text-[#908fa0] uppercase">
@@ -81,7 +101,9 @@ export function Sidebar() {
                     size={18}
                     className={isActive ? "text-[#c0c1ff]" : "text-[#908fa0]"}
                   />
-                  {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  {!isSidebarCollapsed && (
+                    <span className="truncate">{item.label}</span>
+                  )}
                 </button>
               );
             })}
@@ -108,7 +130,7 @@ export function Sidebar() {
                 >
                   <div className="flex items-center gap-2 truncate">
                     <span className="w-5 h-5 rounded bg-[#1e293b] border border-[#334155] text-[10px] font-mono text-[#c0c1ff] flex items-center justify-center font-bold">
-                      {b.key.substring(0, 2)}
+                      {(b.key || b.title || "B").substring(0, 2).toUpperCase()}
                     </span>
                     <span className="truncate">{b.title}</span>
                   </div>
@@ -118,10 +140,15 @@ export function Sidebar() {
                       dispatch(toggleStarBoard(b.id));
                     }}
                     className={`opacity-0 group-hover:opacity-100 p-0.5 hover:text-[#f59e0b] ${
-                      b.isStarred ? "!opacity-100 text-[#f59e0b]" : "text-[#908fa0]"
+                      b.isStarred
+                        ? "!opacity-100 text-[#f59e0b]"
+                        : "text-[#908fa0]"
                     }`}
                   >
-                    <Icon name={b.isStarred ? "star" : "star_outline"} size={14} />
+                    <Icon
+                      name={b.isStarred ? "star" : "star_outline"}
+                      size={14}
+                    />
                   </button>
                 </div>
               ))}
@@ -144,10 +171,14 @@ export function Sidebar() {
                   ? "bg-gradient-to-r from-[#6366f1]/20 to-[#8b5cf6]/20 text-[#c0c1ff] border border-[#8b5cf6]/40 font-semibold"
                   : "text-[#908fa0] hover:text-white hover:bg-[#171f33]"
               }`}
-              title={isSidebarCollapsed ? "AI Board Summary & Insights" : undefined}
+              title={
+                isSidebarCollapsed ? "AI Board Summary & Insights" : undefined
+              }
             >
               <Icon name="auto_awesome" size={18} className="text-[#8b5cf6]" />
-              {!isSidebarCollapsed && <span className="truncate">AI Intelligence Hub</span>}
+              {!isSidebarCollapsed && (
+                <span className="truncate">AI Intelligence Hub</span>
+              )}
             </button>
             <button
               onClick={() => dispatch(setActiveView("rbac"))}
@@ -159,7 +190,9 @@ export function Sidebar() {
               title={isSidebarCollapsed ? "Team & RBAC Settings" : undefined}
             >
               <Icon name="shield_person" size={18} />
-              {!isSidebarCollapsed && <span className="truncate">Team & RBAC</span>}
+              {!isSidebarCollapsed && (
+                <span className="truncate">Team & RBAC</span>
+              )}
             </button>
           </nav>
         </div>
@@ -175,7 +208,7 @@ export function Sidebar() {
         >
           <Avatar user={currentUser} size="sm" showStatus={true} />
           {!isSidebarCollapsed && (
-            <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex flex-col flex-1 min-w-0">
               <span className="text-xs font-semibold text-white truncate">
                 {currentUser.name}
               </span>

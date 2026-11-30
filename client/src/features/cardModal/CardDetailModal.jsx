@@ -6,19 +6,23 @@ import {
   addChecklistItem,
   addComment,
   updateCard,
+  updateCardThunk,
+  deleteCardThunk,
+  completeCardThunk,
 } from "../board/boardSlice";
 import Modal from "../../components/common/Modal";
 import Badge from "../../components/common/Badge";
 import Avatar from "../../components/common/Avatar";
 import Button from "../../components/common/Button";
 import Icon from "../../components/common/Icon";
-import { INITIAL_USERS } from "../../data/initialData";
 
 export function CardDetailModal() {
   const dispatch = useAppDispatch();
   const { cards, selectedCardId, isDetailModalOpen, columns } = useAppSelector(
     (state) => state.board
   );
+  const { members } = useAppSelector((state) => state.rbac);
+  const { user: authUser } = useAppSelector((state) => state.auth);
 
   const [newChecklistText, setNewChecklistText] = useState("");
   const [newCommentText, setNewCommentText] = useState("");
@@ -27,9 +31,39 @@ export function CardDetailModal() {
 
   if (!card) return null;
 
+  // Combine current user + accepted workspace members for assignee selection
+  const availablePeople = [
+    ...(authUser
+      ? [
+          {
+            id: String(authUser.id),
+            userId: String(authUser.id),
+            name: authUser.name,
+            email: authUser.email,
+            initials: (authUser.name || "U").substring(0, 2).toUpperCase(),
+            color: "#6366f1",
+          },
+        ]
+      : []),
+    ...members
+      .filter(
+        (m) =>
+          m.status === "accepted" &&
+          String(m.user_id) !== String(authUser?.id),
+      )
+      .map((m) => ({
+        id: String(m.user_id),
+        userId: String(m.user_id),
+        name: m.name,
+        email: m.email,
+        initials: m.initials,
+        color: m.color || "#6366f1",
+      })),
+  ];
+
   const currentColumn = columns.find((col) => col.id === card.columnId);
-  const assignees = card.assigneeIds
-    .map((id) => INITIAL_USERS.find((u) => u.id === id))
+  const assignees = (card.assigneeIds || [])
+    .map((id) => availablePeople.find((u) => u.id === String(id)))
     .filter(Boolean);
 
   const handleAddChecklist = (e) => {
@@ -219,7 +253,7 @@ export function CardDetailModal() {
             {/* Existing Comments */}
             <div className="space-y-3 mb-4">
               {card.comments?.map((cmt) => {
-                const author = INITIAL_USERS.find((u) => u.id === cmt.userId);
+                const author = members.find((u) => u.id === cmt.userId);
                 return (
                   <div
                     key={cmt.id}
@@ -272,7 +306,7 @@ export function CardDetailModal() {
                 value={card.columnId}
                 onChange={(e) =>
                   dispatch(
-                    updateCard({
+                    updateCardThunk({
                       id: card.id,
                       updates: { columnId: e.target.value },
                     })
@@ -297,7 +331,7 @@ export function CardDetailModal() {
                 value={card.priority}
                 onChange={(e) =>
                   dispatch(
-                    updateCard({
+                    updateCardThunk({
                       id: card.id,
                       updates: { priority: e.target.value },
                     })
@@ -319,12 +353,13 @@ export function CardDetailModal() {
               </label>
               <input
                 type="number"
+                min={0}
                 value={card.storyPoints}
                 onChange={(e) =>
                   dispatch(
-                    updateCard({
+                    updateCardThunk({
                       id: card.id,
-                      updates: { storyPoints: parseInt(e.target.value) || 0 },
+                      updates: { storyPoints: parseInt(e.target.value, 10) || 0 },
                     })
                   )
                 }
@@ -337,25 +372,71 @@ export function CardDetailModal() {
               <label className="text-[11px] font-semibold text-[#908fa0] uppercase tracking-wider block mb-1.5">
                 Due Window
               </label>
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#1e293b] border border-[#334155] rounded-lg text-xs text-[#dae2fd]">
-                <Icon name="event" size={16} className="text-[#908fa0]" />
-                <span>{card.dueWindow || "Not specified"}</span>
-              </div>
+              <input
+                type="date"
+                value={card.dueWindow || ""}
+                onChange={(e) =>
+                  dispatch(
+                    updateCardThunk({
+                      id: card.id,
+                      updates: { dueWindow: e.target.value },
+                    })
+                  )
+                }
+                className="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-xs text-[#dae2fd] focus:outline-none focus:border-[#6366f1]"
+              />
             </div>
 
-            {/* Assignees */}
+            {/* Assignee (single member) */}
             <div>
               <label className="text-[11px] font-semibold text-[#908fa0] uppercase tracking-wider block mb-1.5">
-                Assignees
+                Assignee
               </label>
-              <div className="space-y-1.5">
-                {assignees.map((u) => (
-                  <div key={u.id} className="flex items-center gap-2">
-                    <Avatar user={u} size="xs" />
-                    <span className="text-xs text-white">{u.name}</span>
+              {assignees[0] && (
+                <div className="flex items-center justify-between gap-2 bg-[#1e293b] px-2.5 py-1.5 rounded-lg mb-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Avatar user={assignees[0]} size="xs" />
+                    <span className="text-xs text-white truncate">
+                      {assignees[0].name}
+                    </span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      dispatch(
+                        updateCardThunk({
+                          id: card.id,
+                          updates: { assigneeIds: [] },
+                        }),
+                      )
+                    }
+                    className="text-[#908fa0] hover:text-[#f43f5e] text-xs"
+                    title="Unassign"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              <select
+                value={card.assigneeIds?.[0] ? String(card.assigneeIds[0]) : ""}
+                onChange={(e) => {
+                  const selectedId = e.target.value;
+                  dispatch(
+                    updateCardThunk({
+                      id: card.id,
+                      updates: { assigneeIds: selectedId ? [selectedId] : [] },
+                    }),
+                  );
+                }}
+                className="w-full bg-[#1e293b] border border-[#334155] rounded-lg px-2.5 py-1.5 text-xs text-[#dae2fd] focus:outline-none focus:border-[#6366f1]"
+              >
+                <option value="">Unassigned</option>
+                {availablePeople.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
 
             {/* Guild / Squad */}
@@ -369,6 +450,25 @@ export function CardDetailModal() {
                 </span>
               </div>
             )}
+
+            {/* Complete & Delete Card */}
+            <div className="pt-3 border-t border-[#20293d] space-y-2">
+              <Button
+                variant="secondary"
+                className="w-full justify-center !bg-[#10b981]/15 !border-[#10b981]/40 !text-[#10b981] hover:!bg-[#10b981]/25"
+                icon="check_circle"
+                onClick={() => dispatch(completeCardThunk(card.id))}
+              >
+                Mark Completed
+              </Button>
+              <Button
+                variant="danger"
+                className="w-full justify-center"
+                onClick={() => dispatch(deleteCardThunk(card.id))}
+              >
+                Delete Card
+              </Button>
+            </div>
           </div>
         </div>
       </div>

@@ -5,13 +5,29 @@ import Badge from "../../components/common/Badge";
 import { AvatarGroup } from "../../components/common/Avatar";
 import Button from "../../components/common/Button";
 import Icon from "../../components/common/Icon";
-import { INITIAL_USERS } from "../../data/initialData";
 
 export function CardTable() {
   const dispatch = useAppDispatch();
-  const { cards, columns, sprint, filters } = useAppSelector(
+  const { cards, columns, history, filters } = useAppSelector(
     (state) => state.board
   );
+  const { members } = useAppSelector((state) => state.rbac);
+
+  const doneColumnIds = columns
+    .filter((c) => /done|complete/i.test(c.title))
+    .map((c) => c.id);
+  const doneCardsCount =
+    cards.filter((c) => doneColumnIds.includes(c.columnId)).length +
+    history.length;
+  const totalCardsCount = cards.length + history.length;
+  const completionPct =
+    totalCardsCount > 0
+      ? ((doneCardsCount / totalCardsCount) * 100).toFixed(1)
+      : "0.0";
+  const totalPoints =
+    cards.reduce((sum, c) => sum + (Number(c.storyPoints) || 0), 0) +
+    history.reduce((sum, c) => sum + (Number(c.story_points) || 0), 0);
+  const criticalCount = cards.filter((c) => c.priority === "Critical").length;
 
   const [sortField, setSortField] = useState("priority");
   const [sortAsc, setSortAsc] = useState(false);
@@ -65,8 +81,13 @@ export function CardTable() {
     const rows = sorted
       .map((c) => {
         const col = columns.find((col) => col.id === c.columnId)?.title || "";
-        const assignees = c.assigneeIds
-          .map((id) => INITIAL_USERS.find((u) => u.id === id)?.name)
+        const assignees = (c.assigneeIds || [])
+          .map(
+            (id) =>
+              members.find((u) => String(u.user_id ?? u.id) === String(id))
+                ?.name,
+          )
+          .filter(Boolean)
           .join("; ");
         return `"${c.key}","${c.title}","${col}","${c.priority}",${c.storyPoints},"${assignees}"`;
       })
@@ -90,14 +111,14 @@ export function CardTable() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-white font-sans">
-                Active Sprint Canvas
+                Workspace Table
               </h2>
               <span className="text-xs bg-[#171f33] text-[#c0c1ff] px-2 py-0.5 rounded font-mono">
                 {sorted.length} items
               </span>
             </div>
             <p className="text-[11px] text-[#908fa0]">
-              Real-time linear dataset for multi-engineer delivery and capacity tracking.
+              Live cards across {columns.length} columns in this workspace.
             </p>
           </div>
         </div>
@@ -106,21 +127,27 @@ export function CardTable() {
         <div className="flex items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171f33] border border-[#2d3449]">
             <span className="text-[10px] text-[#908fa0] uppercase tracking-wider font-semibold">
-              Burndown
+              Completion
             </span>
-            <span className="font-mono font-bold text-white">68.4%</span>
+            <span className="font-mono font-bold text-white">
+              {completionPct}%
+            </span>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171f33] border border-[#2d3449]">
             <span className="text-[10px] text-[#908fa0] uppercase tracking-wider font-semibold">
-              Run-Rate
+              Total Points
             </span>
-            <span className="font-mono font-bold text-[#10b981]">18.2 pts/d</span>
+            <span className="font-mono font-bold text-[#10b981]">
+              {totalPoints} pts
+            </span>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f43f5e]/10 border border-[#f43f5e]/30 text-[#f43f5e]">
             <span className="text-[10px] uppercase tracking-wider font-semibold">
-              Blocked
+              Critical
             </span>
-            <span className="font-mono font-bold">1 Card</span>
+            <span className="font-mono font-bold">
+              {criticalCount} {criticalCount === 1 ? "Card" : "Cards"}
+            </span>
           </div>
 
           <Button variant="secondary" size="sm" icon="download" onClick={exportCsv}>
@@ -198,8 +225,12 @@ export function CardTable() {
             <tbody className="divide-y divide-[#2d3449]/60">
               {sorted.map((card) => {
                 const currentColumn = columns.find((c) => c.id === card.columnId);
-                const assignees = card.assigneeIds
-                  .map((id) => INITIAL_USERS.find((u) => u.id === id))
+                const assignees = (card.assigneeIds || [])
+                  .map((id) =>
+                    members.find(
+                      (u) => String(u.user_id ?? u.id) === String(id),
+                    ),
+                  )
                   .filter(Boolean);
                 const isSelected = selectedCards.includes(card.id);
 

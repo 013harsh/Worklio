@@ -3,151 +3,129 @@ import { useAppSelector } from "../../app/hooks";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Icon from "../../components/common/Icon";
-import { INITIAL_USERS } from "../../data/initialData";
 
 export function TimelineView() {
-  const { cards, sprint } = useAppSelector((state) => state.board);
+  const { cards, columns, history, workspaces, activeWorkspaceId } =
+    useAppSelector((state) => state.board);
+  const { members } = useAppSelector((state) => state.rbac);
   const [zoomScale, setZoomScale] = useState("Days"); // Days | Weeks | Months
 
-  // Gantt items derived from cards
-  const timelineTasks = [
-    {
-      id: "t-1",
-      key: "CORE-384",
-      title: "Zero-copy state synchronization engine",
-      startDay: 1,
-      durationDays: 5,
-      assignee: INITIAL_USERS[2], // Elena
-      status: "In Progress",
-      isCriticalPath: true,
-      priority: "Critical",
-      slack: "0h",
-    },
-    {
-      id: "t-2",
-      key: "CORE-391",
-      title: "Low-latency database message bus",
-      startDay: 5,
-      durationDays: 4,
-      assignee: INITIAL_USERS[0], // Alex
-      status: "Code Review",
-      isCriticalPath: true,
-      priority: "Medium",
-      slack: "0h",
-    },
-    {
-      id: "t-3",
-      key: "CORE-401",
-      title: "Client-side optimistic transaction coordinator",
-      startDay: 8,
-      durationDays: 4,
-      assignee: INITIAL_USERS[4], // Liam
-      status: "Code Review",
-      isCriticalPath: true,
-      priority: "Critical",
-      slack: "0h",
-    },
-    {
-      id: "t-4",
-      key: "CORE-882",
-      title: "Migrate PostgreSQL schemas to v16",
-      startDay: 3,
-      durationDays: 6,
-      assignee: INITIAL_USERS[1], // Sarah
-      status: "In Progress",
-      isCriticalPath: false,
-      priority: "Critical",
-      slack: "+1.0d",
-    },
-    {
-      id: "t-5",
-      key: "CORE-445",
-      title: "AWS IAM role boundary & KMS key isolation",
-      startDay: 4,
-      durationDays: 5,
-      assignee: INITIAL_USERS[3], // Marcus
-      status: "Blocked",
-      isBlocked: true,
-      isCriticalPath: false,
-      priority: "Critical",
-      slack: "Stalled 18h",
-    },
-    {
-      id: "t-6",
-      key: "DEPLOY",
-      title: "Sprint 24 Production Cluster Release",
-      startDay: 12,
-      durationDays: 2,
-      assignee: INITIAL_USERS[0],
-      status: "Planned",
-      isCriticalPath: true,
-      priority: "Critical",
-      slack: "+1.5d buffer",
-    },
-  ];
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  const workspaceName = activeWorkspace?.name || "Workspace";
+
+  const doneColumnIds = columns
+    .filter((c) => /done|complete/i.test(c.title))
+    .map((c) => c.id);
+  const activeDoneCards = cards.filter((c) =>
+    doneColumnIds.includes(c.columnId),
+  );
+  const completedCardsCount = activeDoneCards.length + history.length;
+  const totalCardsCount = cards.length + history.length;
+  const completionPercent =
+    totalCardsCount > 0
+      ? Math.round((completedCardsCount / totalCardsCount) * 100)
+      : 0;
+
+  const criticalCards = cards.filter((c) => c.priority === "Critical");
+  const dueCards = cards
+    .filter((c) => c.dueWindow)
+    .sort((a, b) => a.dueWindow.localeCompare(b.dueWindow));
+
+  const totalPoints =
+    cards.reduce((sum, c) => sum + (Number(c.storyPoints) || 0), 0) +
+    history.reduce((sum, c) => sum + (Number(c.story_points) || 0), 0);
+  const completedPoints =
+    activeDoneCards.reduce((sum, c) => sum + (Number(c.storyPoints) || 0), 0) +
+    history.reduce((sum, c) => sum + (Number(c.story_points) || 0), 0);
+  const remainingPoints = Math.max(totalPoints - completedPoints, 0);
+
+  // Gantt items derived from real cards (empty when no cards exist)
+  const timelineTasks = cards.map((card, idx) => {
+    const col = columns.find((c) => c.id === card.columnId);
+    const assignee = members.find((u) =>
+      card.assigneeIds?.includes(String(u.user_id ?? u.id)),
+    );
+    return {
+      id: card.id,
+      key: card.key,
+      title: card.title,
+      startDay: (idx % 10) + 1,
+      durationDays: 3,
+      assignee,
+      status: col?.title || "To Do",
+      isCriticalPath: card.priority === "Critical",
+      priority: card.priority || "Medium",
+      slack: card.dueWindow || "No due date",
+    };
+  });
 
   const totalDays = 14;
   const daysArray = Array.from({ length: totalDays }, (_, i) => i + 1);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Top Banner: Release Target, Progress, Critical Path, Risk Radar (Screen 2) */}
+      {/* Top Banner: Live Workspace Timeline Metrics */}
       <div className="px-4 sm:px-6 py-4 border-b border-[#2d3449] bg-[#0e162a]/60 space-y-4">
         {/* Metric Cards Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Release Target */}
+          {/* Workspace Progress */}
           <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3">
             <div className="flex items-center justify-between text-xs text-[#908fa0] mb-1">
-              <span>Sprint 24 Release Target</span>
+              <span>Workspace Progress</span>
               <Icon name="verified" size={16} className="text-[#10b981]" />
             </div>
-            <div className="text-base font-bold text-white font-sans">
-              {sprint.targetDate}
+            <div className="text-base font-bold text-white font-sans truncate">
+              {workspaceName}
             </div>
             <div className="text-[11px] text-[#10b981] mt-0.5 font-medium">
-              12 days left • {sprint.progress}% Completed
+              {completedCardsCount} / {totalCardsCount} cards • {completionPercent}% Completed
             </div>
           </div>
 
-          {/* Critical Path */}
+          {/* Critical Priority */}
           <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3">
             <div className="flex items-center justify-between text-xs text-[#908fa0] mb-1">
-              <span>Critical Path Route</span>
+              <span>Critical Tasks</span>
               <Icon name="route" size={16} className="text-[#6366f1]" />
             </div>
             <div className="text-xs font-mono font-bold text-[#c0c1ff] truncate">
-              CORE-384 ➔ 391 ➔ 401 ➔ Deploy
+              {criticalCards.length > 0
+                ? criticalCards.map((c) => c.key).join(" • ")
+                : "None"}
             </div>
             <div className="text-[11px] text-[#f59e0b] mt-0.5">
-              Zero slack on 4 tasks • Buffer: +1.5 days
+              {criticalCards.length} critical{" "}
+              {criticalCards.length === 1 ? "card" : "cards"} active
             </div>
           </div>
 
-          {/* Risk Radar */}
-          <div className="bg-[#131b2e] border border-[#f43f5e]/30 rounded-xl p-3 bg-gradient-to-br from-[#f43f5e]/10 to-transparent">
-            <div className="flex items-center justify-between text-xs text-[#f43f5e] mb-1 font-semibold">
-              <span>Risk Radar</span>
-              <Icon name="warning" size={16} />
-            </div>
-            <div className="text-xs font-bold text-white truncate">
-              CORE-445 awaiting AWS IAM
-            </div>
-            <div className="text-[11px] text-[#ffb4ab] mt-0.5">
-              Stalled 18h • SecOps clearance hold
-            </div>
-          </div>
-
-          {/* Burndown Velocity */}
+          {/* Next Due */}
           <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3">
             <div className="flex items-center justify-between text-xs text-[#908fa0] mb-1">
-              <span>Burndown Velocity</span>
+              <span>Next Due Date</span>
+              <Icon name="event" size={16} className="text-[#0ea5e9]" />
+            </div>
+            <div className="text-xs font-bold text-white truncate">
+              {dueCards[0]
+                ? `${dueCards[0].key}: ${dueCards[0].title}`
+                : "No due dates set"}
+            </div>
+            <div className="text-[11px] text-[#908fa0] mt-0.5">
+              {dueCards[0] ? `Due ${dueCards[0].dueWindow}` : "Set a date in Card Detail"}
+            </div>
+          </div>
+
+          {/* Story Points */}
+          <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3">
+            <div className="flex items-center justify-between text-xs text-[#908fa0] mb-1">
+              <span>Story Points</span>
               <Icon name="speed" size={16} className="text-[#10b981]" />
             </div>
             <div className="text-base font-bold text-white font-sans">
-              32 / 48 pts
+              {completedPoints} / {totalPoints} pts
             </div>
             <div className="text-[11px] text-[#10b981] mt-0.5">
-              +14% pace • 16 pts remaining
+              {remainingPoints} pts remaining
             </div>
           </div>
         </div>
@@ -192,16 +170,12 @@ export function TimelineView() {
             <div className="col-span-4 font-sans font-semibold text-white">
               Task Key & Dependency Sequence
             </div>
-            <div className="col-span-8 grid grid-cols-14 text-center">
+            <div
+              className="col-span-8 grid text-center"
+              style={{ gridTemplateColumns: `repeat(${totalDays}, minmax(0, 1fr))` }}
+            >
               {daysArray.map((day) => (
-                <div
-                  key={day}
-                  className={`text-[11px] ${
-                    day === sprint.dayCurrent
-                      ? "text-[#c0c1ff] font-bold bg-[#6366f1]/20 rounded"
-                      : ""
-                  }`}
-                >
+                <div key={day} className="text-[11px]">
                   D{day}
                 </div>
               ))}
@@ -240,15 +214,6 @@ export function TimelineView() {
 
                   {/* Right Timeline Bar */}
                   <div className="col-span-8 relative h-7 bg-[#0b1326]/50 rounded-lg overflow-hidden flex items-center px-1">
-                    {/* Today indicator vertical line */}
-                    <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-[#f59e0b] z-10 opacity-70"
-                      style={{
-                        left: `${((sprint.dayCurrent - 0.5) / totalDays) * 100}%`,
-                      }}
-                      title="Today (Sprint Day 6)"
-                    />
-
                     {/* Task Bar */}
                     <div
                       className={`absolute h-5 rounded-md flex items-center justify-between px-2 text-[10px] font-medium text-white shadow-sm transition-all ${

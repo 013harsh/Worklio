@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { addCard } from "./boardSlice";
-import { closeNewCardModal } from "../ui/uiSlice";
+import { createCardThunk } from "./boardSlice";
+import { closeNewCardModal, showToast } from "../ui/uiSlice";
 import Modal from "../../components/common/Modal";
 import Button from "../../components/common/Button";
 
@@ -14,30 +14,61 @@ export function NewCardModal() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [columnId, setColumnId] = useState(newCardDefaultColumn);
+  const [columnId, setColumnId] = useState(
+    newCardDefaultColumn || columns[0]?.id || "",
+  );
   const [priority, setPriority] = useState("Medium");
   const [storyPoints, setStoryPoints] = useState(3);
   const [labels, setLabels] = useState("Backend, Infra");
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (isNewCardModalOpen) {
+      const validCol =
+        columns.find((c) => c.id === newCardDefaultColumn)?.id ||
+        columns[0]?.id ||
+        "";
+      setColumnId(validCol);
+    }
+  }, [isNewCardModalOpen, newCardDefaultColumn, columns]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    dispatch(
-      addCard({
+    const targetCol = columnId || columns[0]?.id;
+    if (!targetCol) {
+      dispatch(
+        showToast({
+          message: "Create a column first before adding a card.",
+          type: "error",
+        }),
+      );
+      return;
+    }
+    const res = await dispatch(
+      createCardThunk({
         title: title.trim(),
         description: description.trim(),
-        columnId: columnId || newCardDefaultColumn,
+        columnId: targetCol,
         priority,
         storyPoints: parseInt(storyPoints) || 0,
         labels: labels.split(",").map((s) => s.trim()).filter(Boolean),
-      })
+      }),
     );
 
-    // Reset & Close
-    setTitle("");
-    setDescription("");
-    dispatch(closeNewCardModal());
+    if (createCardThunk.fulfilled.match(res)) {
+      dispatch(showToast({ message: "Card created", type: "success" }));
+      setTitle("");
+      setDescription("");
+      dispatch(closeNewCardModal());
+    } else {
+      dispatch(
+        showToast({
+          message: res.payload || "Failed to create card",
+          type: "error",
+        }),
+      );
+    }
   };
 
   return (

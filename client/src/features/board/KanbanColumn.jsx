@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useAppDispatch } from "../../app/hooks";
-import { moveCard } from "./boardSlice";
+import { moveCardThunk } from "./boardSlice";
 import { openNewCardModal, showToast } from "../ui/uiSlice";
 import KanbanCard from "./KanbanCard";
 import Icon from "../../components/common/Icon";
@@ -24,7 +24,7 @@ export function KanbanColumn({ column, cards = [] }) {
     const cardId = e.dataTransfer.getData("text/plain");
     if (cardId) {
       dispatch(
-        moveCard({
+        moveCardThunk({
           cardId,
           targetColumnId: column.id,
         })

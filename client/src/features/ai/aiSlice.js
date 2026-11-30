@@ -1,17 +1,15 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { INITIAL_AI_INSIGHTS } from "../../data/initialData";
 
 const initialState = {
-  insights: INITIAL_AI_INSIGHTS,
+  insights: {
+    lastUpdated: "—",
+    confidence: "—",
+    velocityDelta: "0%",
+    bottlenecks: [],
+    recommendations: [],
+  },
   isGenerating: false,
-  chatMessages: [
-    {
-      id: "msg-1",
-      sender: "ai",
-      text: "Hello Alex. I've aggregated telemetry for Sprint 24. Currently running 12% ahead of nominal burndown velocity, though CORE-445 has stalled for 18h on IAM permissions.",
-      timestamp: "10:14 AM",
-    },
-  ],
+  chatMessages: [],
 };
 
 export const aiSlice = createSlice({

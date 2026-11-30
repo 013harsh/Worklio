@@ -1,15 +1,47 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+const ACTIVE_VIEW_KEY = "worklio_active_view";
+const VALID_VIEWS = [
+  "kanban",
+  "table",
+  "timeline",
+  "ai",
+  "analytics",
+  "automation",
+  "dashboard",
+  "history",
+  "rbac",
+];
+
+const PATH_TO_VIEW = {
+  "/board": "kanban",
+  "/table": "table",
+  "/timeline": "timeline",
+  "/ai": "ai",
+  "/analytics": "analytics",
+  "/automation": "automation",
+  "/dashboard": "dashboard",
+  "/history": "history",
+  "/rbac": "rbac",
+};
+
+const getInitialView = () => {
+  const fromPath = PATH_TO_VIEW[window.location.pathname];
+  if (fromPath) return fromPath;
+  const saved = localStorage.getItem(ACTIVE_VIEW_KEY);
+  return VALID_VIEWS.includes(saved) ? saved : "kanban";
+};
+
 const initialState = {
-  activeView: "kanban", // 'kanban' | 'table' | 'timeline' | 'calendar' | 'ai' | 'analytics' | 'automation' | 'dashboard' | 'rbac'
+  activeView: getInitialView(),
   isSidebarCollapsed: false,
   isMobileMenuOpen: false,
   isAiDrawerOpen: false,
   isNewCardModalOpen: false,
-  newCardDefaultColumn: "col-backlog",
+  newCardDefaultColumn: "",
   toasts: [],
-  selectedWorkspace: "Acme Product Engineering",
-  selectedSprint: "Sprint 24: Core Platform Refactor",
+  selectedWorkspace: "",
+  selectedSprint: "",
 };
 
 export const uiSlice = createSlice({
@@ -18,6 +50,7 @@ export const uiSlice = createSlice({
   reducers: {
     setActiveView: (state, action) => {
       state.activeView = action.payload;
+      localStorage.setItem(ACTIVE_VIEW_KEY, action.payload);
       state.isMobileMenuOpen = false;
     },
     toggleSidebar: (state) => {

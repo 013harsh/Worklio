@@ -6,17 +6,17 @@ import {
   setGroupBy,
   setLabelFilter,
   setSearchFilter,
+  createListThunk,
 } from "./boardSlice";
 import { toggleAiDrawer, openNewCardModal, showToast } from "../ui/uiSlice";
 import KanbanColumn from "./KanbanColumn";
 import Icon from "../../components/common/Icon";
-import { INITIAL_USERS } from "../../data/initialData";
 
 export function KanbanView() {
   const dispatch = useAppDispatch();
-  const { columns, cards, sprint, filters, groupBy } = useAppSelector(
-    (state) => state.board
-  );
+  const { columns, cards, sprint, filters, groupBy, activeBoardId } =
+    useAppSelector((state) => state.board);
+  const { members } = useAppSelector((state) => state.rbac);
 
   const [isAssigneeMenuOpen, setIsAssigneeMenuOpen] = useState(false);
   const [isPriorityMenuOpen, setIsPriorityMenuOpen] = useState(false);
@@ -45,137 +45,30 @@ export function KanbanView() {
 
   const availableLabels = ["All", "Backend", "Infra", "Auth", "Security", "Rust", "Frontend", "Analytics", "Design System"];
 
-  const handleAddNewColumn = () => {
-    dispatch(
-      showToast({
-        message: "New column modal opened",
-        type: "info",
-      })
+  const handleAddNewColumn = async () => {
+    const title = window.prompt("Enter new column name:");
+    if (!title || !title.trim() || !activeBoardId) return;
+
+    const res = await dispatch(
+      createListThunk({ title: title.trim(), boardId: activeBoardId }),
     );
+    if (createListThunk.fulfilled.match(res)) {
+      dispatch(
+        showToast({ message: `Created column "${title.trim()}"`, type: "success" }),
+      );
+    } else {
+      dispatch(
+        showToast({
+          message: res.payload || "Failed to create column",
+          type: "error",
+        }),
+      );
+    }
   };
 
   return (
     <div className="flex flex-col h-full overflow-y-auto overflow-x-hidden bg-[#0b1326] select-none">
-      {/* Top Banner Row: 2 Cards Side-by-Side (Matches Screenshot) */}
-      <div className="px-4 sm:px-6 pt-5 pb-3 flex-shrink-0">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          {/* Card 1: Active Sprint Overview (Col span 8) */}
-          <div className="lg:col-span-8 bg-[#131b2e] border border-[#20293d] rounded-2xl p-5 shadow-card flex flex-col justify-between">
-            <div className="flex items-start gap-4">
-              {/* Rocket Squircle Box */}
-              <div className="w-12 h-12 rounded-xl bg-[#0b1326] border border-[#222d45] flex items-center justify-center text-[#10b981] flex-shrink-0 shadow-inner">
-                <Icon name="rocket_launch" size={24} className="text-[#10b981]" />
-              </div>
-
-              {/* Title & Milestone Specs */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#10b981] tracking-wider uppercase mb-1">
-                  <span>ACTIVE SPRINT</span>
-                  <span>•</span>
-                  <span>DAY 6 OF 14</span>
-                  <span>•</span>
-                </div>
-                <h1 className="text-lg sm:text-xl font-bold text-white font-sans tracking-tight truncate">
-                  {sprint.name}
-                </h1>
-                <p className="text-xs text-[#908fa0] mt-1 truncate">
-                  Target milestone: PostgreSQL v16 schema freeze & high-velocity edge caching
-                </p>
-              </div>
-            </div>
-
-            {/* Bottom Row inside Card 1: Burndown Pace & Sparkline */}
-            <div className="flex items-end justify-between pt-4 mt-3 border-t border-[#1e273d]">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#908fa0] block mb-0.5">
-                  BURNDOWN PACE
-                </span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xl sm:text-2xl font-extrabold text-white font-mono">
-                    {sprint.burndownPace}
-                  </span>
-                  <span className="text-xs font-semibold text-[#10b981]">
-                    ↑ 12% faster
-                  </span>
-                </div>
-              </div>
-
-              {/* Sparkline SVG Chart */}
-              <div className="relative">
-                <svg
-                  className="w-36 sm:w-44 h-10 overflow-visible"
-                  viewBox="0 0 140 38"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="sparklineGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Gradient fill area */}
-                  <path
-                    d="M 0 10 L 25 12 L 50 18 L 75 16 L 100 28 L 125 32 L 138 35 L 138 38 L 0 38 Z"
-                    fill="url(#sparklineGrad)"
-                  />
-
-                  {/* Trend line */}
-                  <path
-                    d="M 0 10 L 25 12 L 50 18 L 75 16 L 100 28 L 125 32 L 138 35"
-                    stroke="#10b981"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-
-                  {/* Glow circle at end */}
-                  <circle cx="138" cy="35" r="4" fill="#10b981" />
-                  <circle
-                    cx="138"
-                    cy="35"
-                    r="8"
-                    fill="#10b981"
-                    fillOpacity="0.25"
-                    className="animate-pulse"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: AI Triage Notice (Col span 4) */}
-          <div className="lg:col-span-4 bg-[#131b2e] border border-[#20293d] rounded-2xl p-5 shadow-card flex flex-col justify-between">
-            <div className="flex items-start gap-3.5">
-              {/* Brain / Psychology Squircle Box */}
-              <div className="w-12 h-12 rounded-xl bg-[#6366f1]/20 border border-[#6366f1]/40 flex items-center justify-center text-[#c0c1ff] flex-shrink-0 shadow-sm">
-                <Icon name="psychology" size={24} className="text-[#c0c1ff]" />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#d0bcff] block mb-1">
-                  AI TRIAGE NOTICE
-                </span>
-                <p className="text-xs text-[#dae2fd] leading-snug line-clamp-2">
-                  2 tasks in Code Review have blocked dependencies (CORE-445 awaiting AWS IAM).
-                </p>
-              </div>
-            </div>
-
-            {/* Inspect Button on Right */}
-            <div className="flex justify-end pt-4 mt-3 border-t border-[#1e273d]">
-              <button
-                onClick={() => dispatch(toggleAiDrawer())}
-                className="px-4 py-1.5 rounded-xl bg-[#1e293b] hover:bg-[#253147] border border-[#334155] text-white text-xs font-semibold shadow-sm transition-all hover:border-[#6366f1] active:scale-[0.98]"
-              >
-                Inspect
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter & Control Bar (Matches the user's uploaded screenshot) */}
+      {/* Filter & Control Bar */}
       <div className="sticky top-0 z-10 px-4 sm:px-6 py-2.5 bg-[#0b1326]/95 backdrop-blur-md border-y border-[#1e273d] flex-shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Left Controls */}
@@ -244,7 +137,7 @@ export function KanbanView() {
                     <span>Everyone (All)</span>
                     {filters.assignee === "All" && <Icon name="check" size={14} />}
                   </button>
-                  {INITIAL_USERS.map((u) => (
+                  {members.map((u) => (
                     <button
                       key={u.id}
                       onClick={() => {

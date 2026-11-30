@@ -1,20 +1,43 @@
 import React, { useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { openCardDetail, moveCard, deleteCard } from "./boardSlice";
+import {
+  openCardDetail,
+  moveCardThunk,
+  deleteCardThunk,
+  completeCardThunk,
+} from "./boardSlice";
 import { showToast } from "../ui/uiSlice";
 import Badge from "../../components/common/Badge";
 import { AvatarGroup } from "../../components/common/Avatar";
 import Icon from "../../components/common/Icon";
-import { INITIAL_USERS } from "../../data/initialData";
 
 export function KanbanCard({ card, onDragStart }) {
   const dispatch = useAppDispatch();
   const { columns } = useAppSelector((state) => state.board);
+  const { members } = useAppSelector((state) => state.rbac);
+  const { user: authUser } = useAppSelector((state) => state.auth);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  const assignees = card.assigneeIds
-    .map((id) => INITIAL_USERS.find((u) => u.id === id))
+  const allPeople = [
+    ...(authUser
+      ? [
+          {
+            id: String(authUser.id),
+            user_id: String(authUser.id),
+            name: authUser.name,
+            initials: (authUser.name || "U").substring(0, 2).toUpperCase(),
+            color: "#6366f1",
+          },
+        ]
+      : []),
+    ...members,
+  ];
+
+  const assignees = (card.assigneeIds || [])
+    .map((id) =>
+      allPeople.find((u) => String(u.user_id ?? u.id) === String(id)),
+    )
     .filter(Boolean);
 
   const completedChecklist =
@@ -22,14 +45,29 @@ export function KanbanCard({ card, onDragStart }) {
   const totalChecklist = card.checklist?.length || 0;
 
   const currentColumnIndex = columns.findIndex((c) => c.id === card.columnId);
+  const currentColumn = columns[currentColumnIndex];
+  const isDoneColumn = /done|complete/i.test(currentColumn?.title || "");
   const nextColumn =
     currentColumnIndex < columns.length - 1 ? columns[currentColumnIndex + 1] : null;
+
+  const handleComplete = async (e) => {
+    e.stopPropagation();
+    const res = await dispatch(completeCardThunk(card.id));
+    if (completeCardThunk.fulfilled.match(res)) {
+      dispatch(
+        showToast({
+          message: `${card.key} marked completed & saved to History`,
+          type: "success",
+        }),
+      );
+    }
+  };
 
   const handleQuickAdvance = (e) => {
     e.stopPropagation();
     if (nextColumn) {
       dispatch(
-        moveCard({
+        moveCardThunk({
           cardId: card.id,
           targetColumnId: nextColumn.id,
         })
@@ -43,15 +81,25 @@ export function KanbanCard({ card, onDragStart }) {
     }
   };
 
-  const handleDelete = (e) => {
+  const handleDelete = async (e) => {
     e.stopPropagation();
-    dispatch(deleteCard(card.id));
-    dispatch(
-      showToast({
-        message: `Deleted card ${card.key}`,
-        type: "info",
-      })
-    );
+    setIsMenuOpen(false);
+    const res = await dispatch(deleteCardThunk(card.id));
+    if (deleteCardThunk.fulfilled.match(res)) {
+      dispatch(
+        showToast({
+          message: `Deleted card ${card.key}`,
+          type: "info",
+        })
+      );
+    } else {
+      dispatch(
+        showToast({
+          message: res.payload || "Failed to delete card",
+          type: "error",
+        })
+      );
+    }
   };
 
   return (
@@ -196,8 +244,30 @@ export function KanbanCard({ card, onDragStart }) {
           )}
         </div>
 
-        <AvatarGroup users={assignees} max={2} size="xs" />
+        {assignees.length > 0 && (
+          <div
+            className="flex items-center gap-1.5 bg-[#171f33] border border-[#2d3449] rounded-full pl-1 pr-2 py-0.5 max-w-[140px]"
+            title={assignees.map((a) => a.name).join(", ")}
+          >
+            <AvatarGroup users={assignees} max={2} size="xs" />
+            <span className="text-[11px] font-medium text-[#dae2fd] truncate">
+              {assignees[0].name}
+              {assignees.length > 1 ? ` +${assignees.length - 1}` : ""}
+            </span>
+          </div>
+        )}
       </div>
+
+      {isDoneColumn && (
+        <button
+          type="button"
+          onClick={handleComplete}
+          className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-[#10b981]/15 hover:bg-[#10b981]/25 border border-[#10b981]/40 text-[#10b981] text-[11px] font-semibold transition-all"
+        >
+          <Icon name="check_circle" size={14} />
+          <span>Completed</span>
+        </button>
+      )}
     </div>
   );
 }

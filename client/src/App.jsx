@@ -1,31 +1,143 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
 import { useAppDispatch, useAppSelector } from "./app/hooks";
 import Sidebar from "./components/navigation/Sidebar";
 import TopNavbar from "./components/navigation/TopNavbar";
-import KanbanView from "./features/board/KanbanView";
-import CardTable from "./features/board/CardTable";
-import TimelineView from "./features/timeline/TimelineView";
-import CalendarView from "./features/calendar/CalendarView";
-import WorkspaceDashboard from "./features/dashboard/WorkspaceDashboard";
-import AnalyticsView from "./features/analytics/AnalyticsView";
-import AiInsightsView from "./features/ai/AiInsightsView";
-import AutomationView from "./features/automation/AutomationView";
-import RbacView from "./features/rbac/RbacView";
 import CardDetailModal from "./features/cardModal/CardDetailModal";
 import NewCardModal from "./features/board/NewCardModal";
 import AiDrawer from "./features/ai/AiDrawer";
 import ToastContainer from "./components/common/Toast";
+import AuthView from "./features/auth/AuthView";
+import AppRoutes, { PATH_TO_VIEW, VIEW_PATHS } from "./routes/AppRoutes";
+import { fetchMe } from "./features/auth/authSlice";
+import { fetchWorkspaceBoardData } from "./features/board/boardSlice";
+import {
+  fetchPendingInvitations,
+  fetchWorkspaceMembers,
+} from "./features/rbac/rbacSlice";
 import {
   setActiveView,
   toggleMobileMenu,
   openNewCardModal,
   toggleAiDrawer,
+  setSelectedWorkspace,
+  showToast,
 } from "./features/ui/uiSlice";
 import Icon from "./components/common/Icon";
 
 function App() {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { activeView, isMobileMenuOpen } = useAppSelector((state) => state.ui);
+  const {
+    isAuthenticated,
+    isCheckingAuth,
+    user: authUser,
+  } = useAppSelector((state) => state.auth);
+  const { activeWorkspaceId } = useAppSelector((state) => state.board);
+  const socketRef = useRef(null);
+
+  // Check active session on startup
+  useEffect(() => {
+    dispatch(fetchMe());
+  }, [dispatch]);
+
+  // Sync browser URL -> Redux activeView (handles Back/Forward & direct URLs)
+  useEffect(() => {
+    const viewFromPath = PATH_TO_VIEW[location.pathname];
+    if (viewFromPath && viewFromPath !== activeView) {
+      dispatch(setActiveView(viewFromPath));
+    }
+  }, [location.pathname, dispatch]);
+
+  // Sync Redux activeView -> browser URL
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const targetPath = VIEW_PATHS[activeView] || "/board";
+    if (location.pathname !== targetPath) {
+      navigate(targetPath);
+    }
+  }, [activeView, isAuthenticated, navigate]);
+
+  // Real-time Socket.IO connection for simultaneous updates across tabs/users
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id) return;
+
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || "/";
+    const socket = io(socketUrl, { withCredentials: true });
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      socket.emit("join:user", authUser.id);
+      if (activeWorkspaceId) {
+        socket.emit("join:workspace", activeWorkspaceId);
+      }
+    });
+
+    socket.on("invitations:updated", () => {
+      dispatch(fetchPendingInvitations());
+    });
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [dispatch, isAuthenticated, authUser?.id]);
+
+  // Join active workspace room & listen for board/member updates
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!isAuthenticated || !activeWorkspaceId) return;
+
+    dispatch(fetchWorkspaceMembers(activeWorkspaceId));
+
+    if (!socket) return;
+    socket.emit("join:workspace", activeWorkspaceId);
+
+    const handleBoardUpdated = () => {
+      dispatch(fetchWorkspaceBoardData(activeWorkspaceId));
+    };
+    const handleMembersUpdated = () => {
+      dispatch(fetchWorkspaceMembers(activeWorkspaceId));
+    };
+
+    socket.on("board:updated", handleBoardUpdated);
+    socket.on("members:updated", handleMembersUpdated);
+
+    return () => {
+      socket.off("board:updated", handleBoardUpdated);
+      socket.off("members:updated", handleMembersUpdated);
+      socket.emit("leave:workspace", activeWorkspaceId);
+    };
+  }, [dispatch, isAuthenticated, activeWorkspaceId]);
+
+  // Load workspaces, boards, lists, cards, and pending invitations once authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    dispatch(fetchPendingInvitations()).then((invRes) => {
+      if (
+        fetchPendingInvitations.fulfilled.match(invRes) &&
+        invRes.payload.length > 0
+      ) {
+        dispatch(
+          showToast({
+            message: `You have ${invRes.payload.length} pending workspace invitation(s). Click the bell icon to accept.`,
+            type: "info",
+          }),
+        );
+      }
+    });
+    dispatch(fetchWorkspaceBoardData()).then((res) => {
+      if (fetchWorkspaceBoardData.fulfilled.match(res)) {
+        const wsName = res.payload.activeWorkspace?.name;
+        if (wsName) {
+          dispatch(setSelectedWorkspace(wsName));
+        }
+      }
+    });
+  }, [dispatch, isAuthenticated]);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -52,12 +164,10 @@ function App() {
       } else if (e.key === "3") {
         dispatch(setActiveView("timeline"));
       } else if (e.key === "4") {
-        dispatch(setActiveView("calendar"));
-      } else if (e.key === "5") {
         dispatch(setActiveView("ai"));
-      } else if (e.key === "6") {
+      } else if (e.key === "5") {
         dispatch(setActiveView("analytics"));
-      } else if (e.key === "7") {
+      } else if (e.key === "6") {
         dispatch(setActiveView("automation"));
       }
     };
@@ -70,18 +180,37 @@ function App() {
     { id: "kanban", label: "Board", icon: "view_kanban" },
     { id: "table", label: "Table", icon: "table_chart" },
     { id: "timeline", label: "Timeline", icon: "timeline" },
-    { id: "calendar", label: "Calendar", icon: "calendar_month" },
     { id: "ai", label: "AI Insights", icon: "auto_awesome" },
     { id: "analytics", label: "Analytics", icon: "monitoring" },
     { id: "automation", label: "Automation", icon: "bolt" },
     { id: "dashboard", label: "Dashboard", icon: "dashboard" },
+    { id: "history", label: "History", icon: "history" },
     { id: "rbac", label: "Team & RBAC", icon: "shield_person" },
   ];
+
+  if (isCheckingAuth) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-[#0b1326] text-[#dae2fd]">
+        <div className="text-xs font-medium text-[#908fa0]">
+          Loading Worklio...
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <AuthView />
+        <ToastContainer />
+      </>
+    );
+  }
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0b1326] text-[#dae2fd]">
       {/* Desktop & Tablet Sidebar */}
-      <div className="hidden md:flex flex-shrink-0">
+      <div className="flex-shrink-0 hidden md:flex">
         <Sidebar />
       </div>
 
@@ -136,17 +265,9 @@ function App() {
         {/* Top Navigation matching user screenshot */}
         <TopNavbar />
 
-        {/* Dynamic View Router */}
-        <main className="flex-1 overflow-auto relative">
-          {activeView === "kanban" && <KanbanView />}
-          {activeView === "table" && <CardTable />}
-          {activeView === "timeline" && <TimelineView />}
-          {activeView === "calendar" && <CalendarView />}
-          {activeView === "ai" && <AiInsightsView />}
-          {activeView === "analytics" && <AnalyticsView />}
-          {activeView === "automation" && <AutomationView />}
-          {activeView === "dashboard" && <WorkspaceDashboard />}
-          {activeView === "rbac" && <RbacView />}
+        {/* URL-Based View Router */}
+        <main className="relative flex-1 overflow-auto">
+          <AppRoutes activeView={activeView} />
         </main>
       </div>
 
