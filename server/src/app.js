@@ -1,4 +1,6 @@
 require("dotenv").config();
+const path = require("path");
+const fs = require("fs");
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -24,5 +26,23 @@ app.use("/api/workspaces", boardRoutes);
 app.use("/api/boards", boardCrudRoutes);
 app.use("/api/lists", listRoutes);
 app.use("/api/cards", cardRoutes);
+
+const serverPublicDir = path.join(__dirname, "../../public");
+const clientDistDir = path.join(__dirname, "../../../client/dist");
+const staticDir = fs.existsSync(serverPublicDir)
+  ? serverPublicDir
+  : fs.existsSync(clientDistDir)
+    ? clientDistDir
+    : null;
+
+if (staticDir) {
+  app.use(express.static(staticDir));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) {
+      return next();
+    }
+    return res.sendFile(path.join(staticDir, "index.html"));
+  });
+}
 
 module.exports = app;

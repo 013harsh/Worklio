@@ -110,6 +110,11 @@ async function ensureTables() {
 }
 
 async function connectPostgres() {
+  if (!process.env.DATABASE_URL && !process.env.DB_HOST) {
+    throw new Error(
+      "Database environment variables are not set. Add DATABASE_URL (or DB_HOST, DB_USER, DB_NAME, DB_PASSWORD) in Render Environment settings.",
+    );
+  }
   try {
     await pool.query("SELECT NOW()");
     await ensureTables();
