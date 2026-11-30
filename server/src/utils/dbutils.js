@@ -1,30 +1,6 @@
-const UserModel = require("../model/userModel");
 const { pool } = require("../db/postgresdb");
 const syncUserToPostgres = require("../model/postgres/pgUserSync");
 const bcrypt = require("bcrypt");
-
-const ToSavemongoDB = async (doc) => {
-  const { name, email, password } = doc;
-
-  const existingUser = await UserModel.findOne({
-    email: email.trim().toLowerCase(),
-  });
-
-  if (existingUser) {
-    const err = new Error("user already exixst");
-    err.statusCode = 409;
-    throw err;
-  }
-  const hashedPassword = await bcrypt.hash(password, 12);
-
-  const user = await UserModel.create({
-    name,
-    email,
-    password: hashedPassword,
-  });
-
-  return user;
-};
 
 const TOsavePostgre = async (doc) => {
   const { name, email, password } = doc;
@@ -52,4 +28,4 @@ const TOsavePostgre = async (doc) => {
   return await syncUserToPostgres(user);
 };
 
-module.exports = { ToSavemongoDB, TOsavePostgre };
+module.exports = { TOsavePostgre };

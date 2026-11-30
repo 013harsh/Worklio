@@ -4,15 +4,18 @@ const app = require("./src/app");
 
 const http = require("http");
 const httpServer = http.createServer(app);
+const { initSocket } = require("./src/socket/socket");
 
-const connectMongoDB = require("./src/db/db");
+const io = initSocket(httpServer);
+app.set("io", io);
+
 const connectPostgres = require("./src/db/postgresdb");
 
 const PORT = process.env.PORT;
 
 async function startServer() {
   try {
-    await Promise.all([connectMongoDB(), connectPostgres()]);
+    await connectPostgres();
     httpServer.listen(PORT, () => {
       console.log(`Server is running on port : ${PORT}`);
     });
