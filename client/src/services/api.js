@@ -1,4 +1,9 @@
-const API_BASE = import.meta.env.VITE_API_URL || "/api";
+const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+const API_BASE = rawApiUrl
+  ? rawApiUrl.endsWith("/api")
+    ? rawApiUrl
+    : `${rawApiUrl}/api`
+  : "/api";
 const TOKEN_KEY = "worklio_token";
 
 export const getStoredToken = () => localStorage.getItem(TOKEN_KEY);
@@ -148,5 +153,13 @@ export const cardApi = {
   remove: (id) =>
     apiRequest(`/cards/${id}`, {
       method: "DELETE",
+    }),
+};
+
+export const aiApi = {
+  getSummary: ({ workspaceId, question, history } = {}) =>
+    apiRequest("/ai/summary", {
+      method: "POST",
+      body: JSON.stringify({ workspaceId, question, history }),
     }),
 };

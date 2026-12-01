@@ -1,37 +1,67 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { sendUserQuery, receiveAiResponse, regenerateTelemetry } from "./aiSlice";
+import { askAiCopilotThunk, fetchAiSummaryThunk } from "./aiSlice";
+import { showToast } from "../ui/uiSlice";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Icon from "../../components/common/Icon";
+import FormattedAiText from "./FormattedAiText";
 
 export function AiInsightsView() {
   const dispatch = useAppDispatch();
-  const { insights, chatMessages, isGenerating } = useAppSelector(
-    (state) => state.ai
-  );
+  const { activeWorkspaceId } = useAppSelector((state) => state.board);
+  const { insights, chatMessages, isGenerating, isLoadingSummary } =
+    useAppSelector((state) => state.ai);
   const [chatInput, setChatInput] = useState("");
+
+  useEffect(() => {
+    if (activeWorkspaceId) {
+      dispatch(fetchAiSummaryThunk({ workspaceId: activeWorkspaceId }));
+    }
+  }, [activeWorkspaceId, dispatch]);
 
   const handleSendChat = (e) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
     const query = chatInput.trim();
-    dispatch(sendUserQuery(query));
+    if (!query || isGenerating) return;
     setChatInput("");
-
-    // Simulate AI response
-    setTimeout(() => {
-      let reply = `Based on current sprint telemetry: With 64 points burned and 12% faster velocity, Sprint 24 is trending on track to finish 1.5 days early if CORE-445 is unblocked.`;
-      if (query.toLowerCase().includes("block") || query.toLowerCase().includes("iam")) {
-        reply = `CORE-445 (AWS IAM isolation) has been stalled for 18h awaiting SecOps clearance. This creates an indirect dependency risk for the PostgreSQL v16 migration on Day 10. Recommend escalating to Cloud Team Lead.`;
-      }
-      dispatch(receiveAiResponse(reply));
-    }, 800);
+    dispatch(
+      askAiCopilotThunk({
+        workspaceId: activeWorkspaceId,
+        question: query,
+      }),
+    );
   };
+
+  const handleCopyBriefing = async () => {
+    const { metrics } = insights;
+    const text = [
+      `# ${insights.workspaceName} — AI Executive Summary`,
+      `Updated: ${insights.lastUpdated}`,
+      ``,
+      `## Metrics`,
+      `- Active Tasks: ${metrics.totalActive} (${metrics.activePoints} pts)`,
+      `- Completed Tasks: ${metrics.totalCompleted} (${metrics.completedPoints} pts)`,
+      `- Completion Rate: ${metrics.completionRate}%`,
+      `- Critical Items: ${metrics.criticalCount}`,
+      ``,
+      `## Synthesis`,
+      insights.synthesis,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      dispatch(showToast({ message: "Executive briefing copied to clipboard", type: "success" }));
+    } catch {
+      dispatch(showToast({ message: "Unable to copy briefing", type: "error" }));
+    }
+  };
+
+  const blockers = insights.blockers || [];
+  const capacityMetrics = insights.capacityMetrics || [];
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
-      {/* Header Banner (Screen 6) */}
+      {/* Header Banner */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2d3449] pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-mono text-[#c0c1ff]">
@@ -41,10 +71,10 @@ export function AiInsightsView() {
             <span className="text-[#10b981] font-semibold">Live Telemetry</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-white font-sans">
-            Sprint 24 Executive Synthesis: High Throughput with Schema Valve Sensitivity
+            {insights.workspaceName} Executive Summary
           </h1>
           <p className="text-xs text-[#908fa0]">
-            {insights.engineVersion} • Updated {insights.lastUpdated} • Confidence Index:{" "}
+            Updated {insights.lastUpdated} • Source:{" "}
             <span className="text-[#10b981] font-bold">{insights.confidence}</span>
           </p>
         </div>
@@ -54,12 +84,15 @@ export function AiInsightsView() {
             variant="secondary"
             size="sm"
             icon="sync"
-            onClick={() => dispatch(regenerateTelemetry())}
+            disabled={isLoadingSummary}
+            onClick={() =>
+              dispatch(fetchAiSummaryThunk({ workspaceId: activeWorkspaceId }))
+            }
           >
-            Regenerate Analysis
+            {isLoadingSummary ? "Analyzing..." : "Regenerate Analysis"}
           </Button>
-          <Button variant="ai" size="sm" icon="share">
-            Executive Briefing (PDF)
+          <Button variant="ai" size="sm" icon="content_copy" onClick={handleCopyBriefing}>
+            Copy Briefing
           </Button>
         </div>
       </div>
@@ -82,41 +115,47 @@ export function AiInsightsView() {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white font-sans flex items-center gap-2">
               <Icon name="warning" size={18} className="text-[#f43f5e]" />
-              <span>AI Triage & Blocker Detection</span>
+              <span>AI Triage & Priority Risks</span>
             </h3>
             <span className="text-xs text-[#f43f5e] font-semibold bg-[#f43f5e]/10 px-2 py-0.5 rounded border border-[#f43f5e]/30">
-              {insights.blockers.length} Active Impairments
+              {blockers.length} Priority Item(s)
             </span>
           </div>
 
           <div className="space-y-3">
-            {insights.blockers.map((blk) => (
-              <div
-                key={blk.id}
-                className="p-4 rounded-xl bg-[#171f33] border border-[#2d3449] space-y-2 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-[#c0c1ff]">
-                      {blk.relatedKey}
-                    </span>
-                    <span className="font-semibold text-white">{blk.title}</span>
-                  </div>
-                  <Badge variant="critical" size="xs">
-                    Stalled {blk.stalledHours}h
-                  </Badge>
-                </div>
-
-                <p className="text-[#908fa0] leading-snug">{blk.impact}</p>
-
-                <div className="p-2.5 rounded-lg bg-[#0b1326] border border-[#2d3449] text-[#c0c1ff] flex items-start gap-2">
-                  <Icon name="lightbulb" size={16} className="text-[#f59e0b] mt-0.5 flex-shrink-0" />
-                  <span className="text-[11px] leading-relaxed">
-                    <strong className="text-white">Suggested Action:</strong> {blk.suggestedAction}
-                  </span>
-                </div>
+            {blockers.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[#171f33] border border-[#2d3449] text-xs text-[#908fa0]">
+                No critical or high-priority blockers detected in this workspace.
               </div>
-            ))}
+            ) : (
+              blockers.map((blk) => (
+                <div
+                  key={blk.id}
+                  className="p-4 rounded-xl bg-[#171f33] border border-[#2d3449] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-[#c0c1ff]">
+                        {blk.relatedKey}
+                      </span>
+                      <span className="font-semibold text-white">{blk.title}</span>
+                    </div>
+                    <Badge variant={blk.priority === "Critical" ? "critical" : "warning"} size="xs">
+                      {blk.priority}
+                    </Badge>
+                  </div>
+
+                  <p className="text-[#908fa0] leading-snug">{blk.impact}</p>
+
+                  <div className="p-2.5 rounded-lg bg-[#0b1326] border border-[#2d3449] text-[#c0c1ff] flex items-start gap-2">
+                    <Icon name="lightbulb" size={16} className="text-[#f59e0b] mt-0.5 flex-shrink-0" />
+                    <span className="text-[11px] leading-relaxed">
+                      <strong className="text-white">Suggested Action:</strong> {blk.suggestedAction}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -125,54 +164,64 @@ export function AiInsightsView() {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white font-sans flex items-center gap-2">
               <Icon name="bar_chart" size={18} className="text-[#0ea5e9]" />
-              <span>Team Capacity vs. Allocated Workload Heatmap</span>
+              <span>Team Capacity vs. Allocated Workload</span>
             </h3>
-            <span className="text-xs text-[#10b981] font-semibold">92% Health</span>
+            <span className="text-xs text-[#10b981] font-semibold">
+              {capacityMetrics.length} Active Member(s)
+            </span>
           </div>
 
           <div className="space-y-3">
-            {insights.capacityMetrics.map((eng) => {
-              const percent = Math.min(Math.round((eng.assigned / eng.capacity) * 100), 100);
-              const isOver = eng.status === "Overloaded";
+            {capacityMetrics.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[#171f33] border border-[#2d3449] text-xs text-[#908fa0]">
+                No accepted members found in this workspace yet.
+              </div>
+            ) : (
+              capacityMetrics.map((eng) => {
+                const percent = Math.min(Math.round((eng.assigned / eng.capacity) * 100), 100);
+                const isOver = eng.status === "Overloaded";
 
-              return (
-                <div key={eng.name} className="space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-white font-medium">{eng.name}</span>
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-[#908fa0]">
-                        {eng.assigned} / {eng.capacity} pts
+                return (
+                  <div key={eng.userId || eng.name} className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-white font-medium">
+                        {eng.name}{" "}
+                        <span className="text-[10px] text-[#908fa0]">({eng.assignedCards} cards)</span>
                       </span>
-                      <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
+                      <div className="flex items-center gap-2 font-mono">
+                        <span className="text-[#908fa0]">
+                          {eng.assigned} / {eng.capacity} pts
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
+                            isOver
+                              ? "bg-[#f43f5e]/20 text-[#f43f5e]"
+                              : eng.status === "Full"
+                              ? "bg-[#f59e0b]/20 text-[#f59e0b]"
+                              : "bg-[#10b981]/20 text-[#10b981]"
+                          }`}
+                        >
+                          {eng.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full h-2 bg-[#0b1326] rounded-full overflow-hidden border border-[#2d3449]">
+                      <div
+                        className={`h-full transition-all duration-300 ${
                           isOver
-                            ? "bg-[#f43f5e]/20 text-[#f43f5e]"
+                            ? "bg-[#f43f5e]"
                             : eng.status === "Full"
-                            ? "bg-[#f59e0b]/20 text-[#f59e0b]"
-                            : "bg-[#10b981]/20 text-[#10b981]"
+                            ? "bg-[#f59e0b]"
+                            : "bg-[#10b981]"
                         }`}
-                      >
-                        {eng.status}
-                      </span>
+                        style={{ width: `${percent}%` }}
+                      />
                     </div>
                   </div>
-
-                  {/* Progress bar */}
-                  <div className="w-full h-2 bg-[#0b1326] rounded-full overflow-hidden border border-[#2d3449]">
-                    <div
-                      className={`h-full transition-all duration-300 ${
-                        isOver
-                          ? "bg-[#f43f5e]"
-                          : eng.status === "Full"
-                          ? "bg-[#f59e0b]"
-                          : "bg-[#10b981]"
-                      }`}
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       </div>
@@ -183,57 +232,44 @@ export function AiInsightsView() {
           <div className="flex items-center gap-2">
             <Icon name="smart_toy" size={18} className="text-[#8b5cf6]" />
             <h3 className="text-sm font-bold text-white font-sans">
-              Conversational Telemetry & RAG Assistant
+              Interactive Workspace Copilot
             </h3>
           </div>
-          <span className="text-xs text-[#908fa0]">Ask about cards, commits, and risks</span>
+          <span className="text-[10px] text-[#908fa0] font-mono">
+            Powered by live PostgreSQL telemetry
+          </span>
         </div>
 
-        {/* Chat Stream History */}
         <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+          {chatMessages.length === 0 && (
+            <p className="text-xs text-[#908fa0]">
+              Ask about blockers, story points, team capacity, or column distribution.
+            </p>
+          )}
           {chatMessages.map((msg) => (
             <div
               key={msg.id}
-              className={`flex items-start gap-2.5 ${
-                msg.sender === "user" ? "justify-end" : "justify-start"
+              className={`p-3 rounded-xl text-xs leading-relaxed ${
+                msg.sender === "user"
+                  ? "bg-[#6366f1]/20 border border-[#6366f1]/40 text-white ml-8"
+                  : "bg-[#171f33] border border-[#2d3449] text-[#dae2fd] mr-8"
               }`}
             >
-              {msg.sender === "ai" && (
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#6366f1] to-[#8b5cf6] flex items-center justify-center text-white flex-shrink-0">
-                  <Icon name="auto_awesome" size={14} />
-                </div>
-              )}
-              <div
-                className={`max-w-xl p-3 rounded-xl text-xs leading-relaxed ${
-                  msg.sender === "user"
-                    ? "bg-[#6366f1] text-white rounded-br-none"
-                    : "bg-[#171f33] border border-[#2d3449] text-[#dae2fd] rounded-bl-none"
-                }`}
-              >
-                {msg.text}
-              </div>
+              {msg.sender === "ai" ? <FormattedAiText text={msg.text} /> : msg.text}
             </div>
           ))}
-
-          {isGenerating && (
-            <div className="flex items-center gap-2 text-xs text-[#c0c1ff]">
-              <span className="w-2 h-2 rounded-full bg-[#6366f1] animate-ping" />
-              <span>Analyzing board state and dependencies...</span>
-            </div>
-          )}
         </div>
 
-        {/* Chat Input */}
-        <form onSubmit={handleSendChat} className="flex gap-2 pt-2">
+        <form onSubmit={handleSendChat} className="flex gap-2">
           <input
             type="text"
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
-            placeholder="Ask AI about Sprint 24 (e.g. 'What is blocking CORE-445?')..."
-            className="flex-1 bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-xs text-white placeholder-[#908fa0] focus:outline-none focus:border-[#6366f1]"
+            placeholder="Ask anything about this workspace..."
+            className="flex-1 bg-[#0b1326] border border-[#2d3449] rounded-xl px-3 py-2 text-xs text-[#dae2fd] focus:outline-none focus:border-[#8083ff]"
           />
-          <Button type="submit" variant="ai" size="sm" icon="send">
-            Send
+          <Button variant="ai" size="sm" type="submit" disabled={isGenerating}>
+            {isGenerating ? "Thinking..." : "Ask AI"}
           </Button>
         </form>
       </div>
