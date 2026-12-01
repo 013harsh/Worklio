@@ -9,6 +9,7 @@ const boardRoutes = require("./router/boardRoutes");
 const boardCrudRoutes = require("./router/boardCrudRoutes");
 const listRoutes = require("./router/listRoutes");
 const cardRoutes = require("./router/cardRoutes");
+const aiRoutes = require("./router/aiRoutes");
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use("/api/workspaces", boardRoutes);
 app.use("/api/boards", boardCrudRoutes);
 app.use("/api/lists", listRoutes);
 app.use("/api/cards", cardRoutes);
+app.use("/api/ai", aiRoutes);
 
 const serverPublicDir = path.join(__dirname, "../../public");
 const clientDistDir = path.join(__dirname, "../../../client/dist");
