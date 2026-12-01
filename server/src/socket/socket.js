@@ -1,9 +1,26 @@
 const { Server } = require("socket.io");
 
 function initSocket(httpServer) {
+  const allowedOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || "http://localhost:5173",
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const cleanOrigin = origin.replace(/\/+$/, "");
+        if (
+          cleanOrigin === "http://localhost:5173" ||
+          cleanOrigin === "http://127.0.0.1:5173" ||
+          allowedOrigins.includes(cleanOrigin) ||
+          /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+        ) {
+          return callback(null, true);
+        }
+        return callback(new Error(`Socket CORS blocked for origin: ${origin}`));
+      },
       credentials: true,
     },
   });

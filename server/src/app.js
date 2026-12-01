@@ -13,12 +13,29 @@ const aiRoutes = require("./router/aiRoutes");
 
 const app = express();
 
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
-    credentials: true,
-  }),
-);
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const cleanOrigin = origin.replace(/\/+$/, "");
+    if (
+      cleanOrigin === "http://localhost:5173" ||
+      cleanOrigin === "http://127.0.0.1:5173" ||
+      allowedOrigins.includes(cleanOrigin) ||
+      /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
 
