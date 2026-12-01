@@ -27,7 +27,6 @@ const getOwnedBoardOrFail = async (req, res) => {
   return existing;
 };
 
-// GET /api/boards (optional ?workspace_id=...)
 const getBoards = async (req, res) => {
   try {
     const { workspace_id } = req.query;
@@ -44,7 +43,9 @@ const getBoards = async (req, res) => {
     return res.status(200).json({ success: true, boards });
   } catch (error) {
     console.error("Get Boards Error:", error);
-    return res.status(500).json({ success: false, message: "Something went wrong." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Something went wrong." });
   }
 };
 
@@ -53,7 +54,9 @@ const createBoard = async (req, res) => {
   try {
     const { title, workspace_id } = req.body;
     if (!title || typeof title !== "string" || !title.trim()) {
-      return res.status(400).json({ success: false, message: "Board title is required." });
+      return res
+        .status(400)
+        .json({ success: false, message: "Board title is required." });
     }
 
     if (workspace_id) {
@@ -68,10 +71,14 @@ const createBoard = async (req, res) => {
       owner_id: req.user.id,
       workspace_id: workspace_id || null,
     });
-    return res.status(201).json({ success: true, message: "Board created successfully.", board });
+    return res
+      .status(201)
+      .json({ success: true, message: "Board created successfully.", board });
   } catch (error) {
     console.error("Create Board Error:", error);
-    return res.status(500).json({ success: false, message: "Something went wrong." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Something went wrong." });
   }
 };
 
@@ -83,14 +90,18 @@ const updateBoard = async (req, res) => {
 
     const { title } = req.body;
     if (!title || typeof title !== "string" || !title.trim()) {
-      return res.status(400).json({ success: false, message: "Board title is required." });
+      return res
+        .status(400)
+        .json({ success: false, message: "Board title is required." });
     }
 
     const board = await BoardModel.update(existing.id, { title });
     return res.status(200).json({ success: true, board });
   } catch (error) {
     console.error("Update Board Error:", error);
-    return res.status(500).json({ success: false, message: "Something went wrong." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Something went wrong." });
   }
 };
 
@@ -101,10 +112,14 @@ const deleteBoard = async (req, res) => {
     if (!existing) return;
 
     await BoardModel.remove(existing.id);
-    return res.status(200).json({ success: true, message: "Board deleted successfully." });
+    return res
+      .status(200)
+      .json({ success: true, message: "Board deleted successfully." });
   } catch (error) {
     console.error("Delete Board Error:", error);
-    return res.status(500).json({ success: false, message: "Something went wrong." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Something went wrong." });
   }
 };
 

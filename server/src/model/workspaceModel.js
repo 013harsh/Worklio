@@ -13,9 +13,6 @@ const create = async ({ name, description = "", owner_id }) => {
   return rows[0];
 };
 
-/**
- * Returns all workspaces the user owns or has accepted membership in.
- */
 const findByUser = async (userId) => {
   const { rows } = await pool.query(
     `SELECT DISTINCT w.id, w.name, w.description, w.owner_id, w.created_at, w.updated_at,
